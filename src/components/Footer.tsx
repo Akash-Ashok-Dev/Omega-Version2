@@ -44,6 +44,13 @@ export function Footer() {
             loading="lazy"
             decoding="async"
           />
+          <img
+            className="footer__partner footer__partner--ras"
+            src="/RAS.png"
+            alt="IEEE Robotics and Automation Society (RAS)"
+            loading="lazy"
+            decoding="async"
+          />
         </div>
 
         <p className="footer__note">{FOOTER.note}</p>

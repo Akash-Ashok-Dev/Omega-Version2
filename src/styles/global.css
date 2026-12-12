@@ -2065,6 +2065,7 @@ section {
 
 .footer__partners {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: clamp(28px, 6vw, 72px);
@@ -2083,6 +2084,12 @@ section {
 .footer__partner--mec {
   width: 120px;
   height: 120px;
+}
+
+.footer__partner--ras {
+  width: clamp(180px, 20vw, 220px);
+  height: 90px;
+  object-fit: contain;
 }
 
 .footer p {
@@ -2287,17 +2294,22 @@ section {
   }
 
   .footer__partners {
-    gap: 24px;
+    gap: clamp(12px, 4vw, 24px);
   }
 
   .footer__partner--ieee {
-    width: 150px;
+    width: clamp(76px, 26vw, 112px);
     height: 76px;
   }
 
   .footer__partner--mec {
-    width: 96px;
-    height: 96px;
+    width: clamp(64px, 18vw, 80px);
+    height: 80px;
+  }
+
+  .footer__partner--ras {
+    width: clamp(100px, 32vw, 132px);
+    height: 72px;
   }
 
   .footer p {
