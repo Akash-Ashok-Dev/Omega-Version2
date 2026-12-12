@@ -6,15 +6,16 @@ export function FAQ() {
       <div className="faq__panel">
         <div className="faq__header">
           <div className="faq__heading">
-            <span className="faq__accent" aria-hidden="true" />
-            <div>
+            <div className="faq__heading-content">
               <p className="faq__eyebrow">OMEGA 2.0 / SUPPORT</p>
-              <p className="faq__prompt">GOT QUESTIONS?</p>
+              <div className="faq__title-row">
+                <span className="faq__question-mark" aria-hidden="true">
+                  ?
+                </span>
+                <p className="faq__prompt">GOT QUESTIONS?</p>
+              </div>
             </div>
           </div>
-          <span className="faq__question-mark" aria-hidden="true">
-            ?
-          </span>
         </div>
 
         <div className="faq__intro">

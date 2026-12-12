@@ -1879,12 +1879,8 @@ section {
   gap: 14px;
 }
 
-.faq__accent {
-  flex: 0 0 6px;
-  height: 48px;
-  margin-top: 22px;
-  border-radius: 4px;
-  background: var(--lime);
+.faq__heading-content {
+  min-width: 0;
 }
 
 .faq__eyebrow {
@@ -1893,16 +1889,25 @@ section {
   letter-spacing: 0.08em;
 }
 
-.faq__prompt {
+.faq__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 8px;
+}
+
+.faq__prompt {
+  margin: 0;
   color: #fff;
-  font: clamp(1.7rem, 4vw, 2.5rem)/1 "Anton", sans-serif;
+  font: clamp(1.5rem, 3.4vw, 2.5rem)/1 "Anton", sans-serif;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .faq__question-mark {
   color: var(--lime);
-  font: clamp(2.4rem, 5vw, 3.5rem)/1 "Anton", sans-serif;
+  font: clamp(1.8rem, 3.3vw, 2.7rem)/1 "Anton", sans-serif;
+  flex: 0 0 auto;
 }
 
 .faq__intro {

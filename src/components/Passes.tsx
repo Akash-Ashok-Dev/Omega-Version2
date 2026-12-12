@@ -47,7 +47,9 @@ export function Passes() {
                       <p>FOR {passType.title} MEMBER</p>
                       <div className="pass__meta">
                         <span><span aria-hidden="true">⌖</span> MEC, KOCHI</span>
-                        <span><span aria-hidden="true">◷</span> COMING SOON</span>
+                        <span>
+                          <span aria-hidden="true">◷</span> {pass.date}
+                        </span>
                       </div>
                     </div>
 

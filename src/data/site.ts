@@ -35,6 +35,7 @@ export type Pass = {
   kind: string;
   title: string;
   description: string;
+  date: string;
 };
 
 export type Pass_type = {
@@ -234,12 +235,14 @@ export const PASSES: readonly Pass[] = [
     kind: "Line Follower",
     title: "Line Follower",
     description: "Robotics workshops, prelims & arena time",
+    date: "FEB 20",
   },
   {
     id: "maze-solver",
     kind: "Maze Solver",
     title: "Maze Solver",
     description: "Combats, maze runs & tech expos",
+    date: "FEB 21",
   },
 ] as const;
 
