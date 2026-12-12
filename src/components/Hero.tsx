@@ -192,6 +192,11 @@ export function Hero() {
 
             <p className="hero-blurb">{HERO.blurb}</p>
 
+            <div className="hero-prize">
+              <span className="hero-prize__label">TOTAL PRIZE POOL</span>
+              <strong className="hero-prize__amount">{HERO.prizePool}</strong>
+            </div>
+
             <div className="hero-controls">
               <div className="hero-countdown">
                 <EventCountdown />

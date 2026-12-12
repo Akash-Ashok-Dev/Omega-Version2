@@ -63,6 +63,7 @@ export const HERO = {
   blurb:
     "Two days of gears, wires, code, and combustion. Build bots, break records, and send sparks flying.",
   dates: "FEB 20—21, 2027 / MEC, KOCHI, INDIA",
+  prizePool: "₹1,00,000",
   status: "SYSTEM ONLINE",
 } as const;
 

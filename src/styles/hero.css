@@ -259,6 +259,28 @@ main {
   opacity: calc(1 - var(--p) * 1.15);
 }
 
+.hero-prize {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.hero-prize__label {
+  color: var(--lime);
+  font: 0.65rem/1.2 "DM Mono", monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.hero-prize__amount {
+  color: #fffdf0;
+  font: clamp(2.7rem, 5.8vw, 5.8rem)/0.9 "Anton", sans-serif;
+  letter-spacing: -0.02em;
+  text-shadow: 3px 3px 0 #5a4a00, 6px 6px 0 var(--lime);
+  white-space: nowrap;
+}
+
 .hero-controls {
   display: flex;
   flex-wrap: wrap;
@@ -507,6 +529,10 @@ main {
   .hero-blurb {
     max-width: 42ch;
     font-size: 0.95rem;
+  }
+
+  .hero-prize__amount {
+    font-size: clamp(2.3rem, 9.5vw, 4rem);
   }
 
   .hero-controls {
