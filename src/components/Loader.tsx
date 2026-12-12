@@ -116,7 +116,7 @@ export function Loader() {
           </div>
         </div>
         <div className="loader__brand">
-          <img className="loader__logo" src="/Omega%20Logo.jpeg" alt="" />
+          <img className="loader__logo" src="/Omega%20Logo.png" alt="" />
           <span>MAZE SOLVED</span>
         </div>
         {phase === "solving" ? (
