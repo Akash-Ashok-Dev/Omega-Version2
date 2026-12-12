@@ -187,6 +187,7 @@ export function Hero() {
               <TransformerStage
                 progressRef={progressRef}
                 onReady={() => setReady(true)}
+                still={reducedMotion}
               />
             </Suspense>
           ) : null}

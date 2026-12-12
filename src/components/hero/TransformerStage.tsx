@@ -134,7 +134,11 @@ function buildMaterials() {
   };
 }
 
-type SceneContextValue = { progress: ProgressRef; mats: Mats };
+type SceneContextValue = {
+  progress: ProgressRef;
+  mats: Mats;
+  still: boolean;
+};
 
 const SceneContext = createContext<SceneContextValue | null>(null);
 
@@ -281,10 +285,11 @@ function Morph({
 /* ------------------------------------------------------------------ */
 
 function WheelBody({ mats, spinFactor = 1 }: { mats: Mats; spinFactor?: number }) {
+  const { still } = useSceneContext();
   const spin = useRef<THREE.Group>(null);
 
   useFrame((_, delta) => {
-    if (!spin.current) return;
+    if (!spin.current || still) return;
     spin.current.rotation.x += delta * 1.4 * spinFactor;
   });
 
@@ -348,7 +353,7 @@ function Arm({
   mats: Mats;
   wave: boolean;
 }) {
-  const { progress } = useSceneContext();
+  const { progress, still } = useSceneContext();
   const shoulder = useRef<THREE.Group>(null);
   const upper = useRef<THREE.Group>(null);
   const elbow = useRef<THREE.Group>(null);
@@ -392,25 +397,25 @@ function Arm({
     if (upper.current) {
       const time = state.clock.elapsedTime;
       const osc = Math.sin(time * 3.1) * 0.14;
-      const base = wave ? 2.08 * idle : 0;
+      const base = wave && !still ? 2.08 * idle : 0;
       upper.current.rotation.z =
-        side * (base + (wave ? osc * idle : 0)) * (1 - t);
+        side * (base + (wave && !still ? osc * idle : 0)) * (1 - t);
       upper.current.rotation.x = -0.06 * (1 - t);
     }
 
     if (elbow.current) {
       const time = state.clock.elapsedTime;
       elbow.current.rotation.x = -0.18 * (1 - t) + t * 1.85;
-      elbow.current.rotation.z = wave
-        ? side * (0.45 + Math.sin(time * 3.1 + 0.8) * 0.28) * idle
-        : 0;
+      elbow.current.rotation.z =
+        wave && !still
+          ? side * (0.45 + Math.sin(time * 3.1 + 0.8) * 0.28) * idle
+          : 0;
     }
 
     if (wrist.current) {
       const time = state.clock.elapsedTime;
-      wrist.current.rotation.z = wave
-        ? side * Math.sin(time * 3.1 + 1.5) * 0.24 * idle
-        : 0;
+      wrist.current.rotation.z =
+        wave && !still ? side * Math.sin(time * 3.1 + 1.5) * 0.24 * idle : 0;
       wrist.current.rotation.x = -0.1 + t * 0.6;
     }
   });
@@ -625,7 +630,7 @@ function Leg({ side, mats }: { side: 1 | -1; mats: Mats }) {
 }
 
 function Head({ mats }: { mats: Mats }) {
-  const { progress } = useSceneContext();
+  const { progress, still } = useSceneContext();
   const morph = useRef<THREE.Group>(null);
   const idle = useRef<THREE.Group>(null);
 
@@ -659,14 +664,14 @@ function Head({ mats }: { mats: Mats }) {
 
     if (idle.current) {
       const time = state.clock.elapsedTime;
+      const sway = still ? 0 : 1;
       idle.current.rotation.y =
-        Math.sin(time * 0.9) * 0.08 * alive +
-        state.pointer.x * 0.16 * alive;
+        (Math.sin(time * 0.9) * 0.08 + state.pointer.x * 0.16) * alive * sway;
       idle.current.rotation.x =
-        Math.sin(time * 1.3) * 0.02 * alive -
-        state.pointer.y * 0.05 * alive;
-      idle.current.position.y =
-        Math.sin(time * 1.1) * 0.01 * alive + t * -0.05;
+        (Math.sin(time * 1.3) * 0.02 - state.pointer.y * 0.05) * alive * sway;
+      idle.current.position.y = still
+        ? t * -0.05
+        : Math.sin(time * 1.1) * 0.01 * alive + t * -0.05;
     }
   });
 
@@ -1207,7 +1212,7 @@ function WaistArmor({ mats }: { mats: Mats }) {
           r: [Math.PI / 2 - 0.16, 0, 0],
           s: [0.58, 1, 0.68],
         }}
-        car={{ p: [0, 1.12, -1.56], r: [-0.04, 0, 0] }}
+        car={{ p: [0, 1.0, -1.56], r: [-0.04, 0, 0] }}
         from={0.24}
         to={0.56}
       >
@@ -2179,7 +2184,7 @@ const LOOK_START = new THREE.Vector3(0, 1.78, 0);
 const LOOK_END = new THREE.Vector3(0, 0.8, 0.12);
 
 function CameraRig() {
-  const { progress } = useSceneContext();
+  const { progress, still } = useSceneContext();
   const { camera } = useThree();
   const smoothPointer = useRef({ x: 0, y: 0 });
   const position = useMemo(() => new THREE.Vector3(), []);
@@ -2192,16 +2197,18 @@ function CameraRig() {
       (state.pointer.x - smoothPointer.current.x) * Math.min(1, delta * 3);
     smoothPointer.current.y +=
       (state.pointer.y - smoothPointer.current.y) * Math.min(1, delta * 3);
+    const px = still ? 0 : smoothPointer.current.x;
+    const py = still ? 0 : smoothPointer.current.y;
 
     desired.lerpVectors(CAM_START, CAM_END, p);
-    desired.x += smoothPointer.current.x * 0.32;
-    desired.y += smoothPointer.current.y * 0.16;
+    desired.x += px * 0.32;
+    desired.y += py * 0.16;
     position.lerp(desired, Math.min(1, delta * 4));
     camera.position.copy(position);
 
     target.lerpVectors(LOOK_START, LOOK_END, p);
-    target.x += smoothPointer.current.x * 0.08;
-    target.y += smoothPointer.current.y * 0.04;
+    target.x += px * 0.08;
+    target.y += py * 0.04;
     camera.lookAt(target);
   });
 
@@ -2242,9 +2249,11 @@ function Model({ mats }: { mats: Mats }) {
 function Scene({
   progress,
   debugProgress,
+  still,
 }: {
   progress: ProgressRef;
   debugProgress: number | null;
+  still: boolean;
 }) {
   const mats = useMemo(buildMaterials, []);
   const backend = useThree((state) => state.gl);
@@ -2261,7 +2270,10 @@ function Scene({
     };
   }, [mats]);
 
-  const context = useMemo(() => ({ progress, mats }), [progress, mats]);
+  const context = useMemo(
+    () => ({ progress, mats, still }),
+    [progress, mats, still],
+  );
 
   if (debugProgress !== null) {
     progress.current = debugProgress;
@@ -2311,11 +2323,13 @@ function Scene({
 export type TransformerStageProps = {
   progressRef: ProgressRef;
   onReady?: () => void;
+  still?: boolean;
 };
 
 export function TransformerStage({
   progressRef,
   onReady,
+  still = false,
 }: TransformerStageProps) {
   const debugProgress = useMemo(() => {
     if (typeof window === "undefined") return null;
@@ -2345,7 +2359,7 @@ export function TransformerStage({
         onReady?.();
       }}
     >
-      <Scene progress={progressRef} debugProgress={debugProgress} />
+      <Scene progress={progressRef} debugProgress={debugProgress} still={still} />
     </Canvas>
   );
 }

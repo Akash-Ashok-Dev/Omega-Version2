@@ -3298,6 +3298,10 @@ a.win__desk-row:hover b {
   pointer-events: none;
 }
 
+.loader--gone {
+  display: none;
+}
+
 .loader__content {
   display: grid;
   justify-items: center;
