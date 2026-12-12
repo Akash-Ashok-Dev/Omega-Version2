@@ -80,6 +80,24 @@ export function EventGallery() {
   }, [position]);
 
   useEffect(() => {
+    const cards = viewportRef.current?.querySelectorAll(".gallery-card");
+    if (!cards) return;
+
+    cards.forEach((card) => {
+      const video = card.querySelector("video");
+      if (!video) return;
+
+      if (card.classList.contains("is-active")) {
+        void video.play().catch((error: unknown) => {
+          console.error("Failed to play the active gallery video:", error);
+        });
+      } else {
+        video.pause();
+      }
+    });
+  }, [activeIndex]);
+
+  useEffect(() => {
     let frame = 0;
     let last = performance.now();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -311,7 +329,7 @@ export function EventGallery() {
           {EVENT_PICS.map((picture, index) => {
             const offset = ringOffset(index, position);
             const distance = Math.abs(offset);
-            const active = distance < 0.5;
+            const active = index === activeIndex;
             const fadeStart = HALF;
             const fadeEnd = HALF + 0.5;
             const opacity =
@@ -348,7 +366,6 @@ export function EventGallery() {
                     <video
                       className="gallery-card__image"
                       src={picture.image}
-                      autoPlay
                       loop
                       muted
                       playsInline

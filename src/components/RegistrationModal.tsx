@@ -102,13 +102,8 @@ export function RegistrationModal({
   const isSubmitting = phase === "submitting" || isSaving;
   const fieldsDisabled = isSubmitting || phase === "success";
   const membershipField =
-    passTitle === "RAS" ? "rasId" : passTitle === "IEEE" ? "ieeeId" : null;
-  const membershipLabel =
-    passTitle === "RAS"
-      ? "RAS membership ID"
-      : passTitle === "IEEE"
-        ? "IEEE membership ID"
-        : null;
+    passTitle === "RAS" || passTitle === "IEEE" ? "ieeeId" : null;
+  const membershipLabel = membershipField ? "IEEE membership ID" : null;
   const hasMembershipId =
     !membershipField ||
     members.some((member) => member[membershipField].trim());

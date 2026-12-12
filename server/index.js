@@ -563,11 +563,10 @@ function validateRegistration(body) {
     });
   }
 
-  if (passTitle === "RAS" && !members.some((member) => member.rasId)) {
-    errors.rasMembershipId =
-      "At least one team member must provide a RAS membership ID.";
-  }
-  if (passTitle === "IEEE" && !members.some((member) => member.ieeeId)) {
+  if (
+    (passTitle === "RAS" || passTitle === "IEEE") &&
+    !members.some((member) => member.ieeeId)
+  ) {
     errors.ieeeMembershipId =
       "At least one team member must provide an IEEE membership ID.";
   }
