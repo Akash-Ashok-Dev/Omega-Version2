@@ -56,7 +56,7 @@ export const EVENT_START = "2027-02-20T09:00:00+05:30";
 export const EVENT_END = "2027-02-21T19:30:00+05:30";
 
 export const HERO = {
-  eyebrow: "OMEGA 2.0 — Robotics Fest",
+  eyebrow: "OMEGA 2.0 — South India's largest ROBOTICS COMPETITION",
   title: "OMEGA",
   titleAccent: "2.0",
   blurb:
@@ -67,24 +67,24 @@ export const HERO = {
 
 export const EVENT_OVERVIEW = [
   {
-    index: "01 / WHAT",
+    index: "01 / WHAT?",
     title: "THE EVENT",
     description:
       "Two days. National-level robotics competition. One ultimate arena.",
   },
   {
-    index: "02 / WHEN",
+    index: "02 / WHEN?",
     title: "20—21 FEB",
     description: "February 20 & 21, 2027. Mark your calendars.",
   },
   {
-    index: "03 / WHO",
+    index: "03 / WHO?",
     title: "IEEE RAS",
     description:
       "Organised by IEEE Robotics and Automation Society, MEC.",
   },
   {
-    index: "04 / WHERE",
+    index: "04 / WHERE?",
     title: "KOCHI, INDIA",
     description: "Model Engineering College, Thrikkakara, Kochi.",
   },

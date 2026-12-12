@@ -25,20 +25,21 @@ const HERO_FORM_LABELS = [
 
 const STORY_START = 0.12;
 
-function getStoryIndex(progress: number) {
+function getStoryWindowStart(progress: number) {
   if (progress < STORY_START) return -1;
 
   const storyProgress = (progress - STORY_START) / (1 - STORY_START);
+  const storyWindowCount = EVENT_OVERVIEW.length - 1;
   return Math.min(
-    EVENT_OVERVIEW.length - 1,
-    Math.floor(storyProgress * EVENT_OVERVIEW.length),
+    storyWindowCount - 1,
+    Math.floor(storyProgress * storyWindowCount),
   );
 }
 
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const progressRef = useRef(0);
-  const storyIndexRef = useRef(-1);
+  const storyWindowStartRef = useRef(-1);
   const percentRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
   const formRef = useRef<HTMLSpanElement>(null);
@@ -46,7 +47,7 @@ export function Hero() {
   const [webgl, setWebgl] = useState(false);
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [storyIndex, setStoryIndex] = useState(-1);
+  const [storyWindowStart, setStoryWindowStart] = useState(-1);
 
   useEffect(() => {
     setWebgl(canUseWebGL());
@@ -60,11 +61,11 @@ export function Hero() {
     if (!section) return;
 
     const syncStory = (value: number) => {
-      const next = getStoryIndex(value);
-      if (storyIndexRef.current === next) return;
+      const next = getStoryWindowStart(value);
+      if (storyWindowStartRef.current === next) return;
 
-      storyIndexRef.current = next;
-      setStoryIndex(next);
+      storyWindowStartRef.current = next;
+      setStoryWindowStart(next);
     };
 
     const params = new URLSearchParams(window.location.search);
@@ -175,52 +176,69 @@ export function Hero() {
           <span className="hero-glow" />
         </div>
 
-        <div className="hero-copy">
-          {storyIndex < 0 ? (
-            <div className="hero-intro">
-              <p className="eyebrow hero-eyebrow">{HERO.eyebrow}</p>
+        <div
+          className={`hero-copy${storyWindowStart >= 0 ? " hero-copy--story" : ""}`}
+        >
+          <div
+            className="hero-intro"
+            aria-hidden={storyWindowStart >= 0}
+            inert={storyWindowStart >= 0}
+          >
+            <p className="eyebrow hero-eyebrow">{HERO.eyebrow}</p>
 
-              <h1 className="hero-title">
-                {HERO.title} <span>{HERO.titleAccent}</span>
-              </h1>
+            <h1 className="hero-title">
+              {HERO.title} <span>{HERO.titleAccent}</span>
+            </h1>
 
-              <p className="hero-blurb">{HERO.blurb}</p>
+            <p className="hero-blurb">{HERO.blurb}</p>
 
-              <div className="hero-controls">
-                <div className="hero-countdown">
-                  <EventCountdown />
-                </div>
-                <a className="button button--register hero-join" href="#rules">
-                  HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
-                </a>
+            <div className="hero-controls">
+              <div className="hero-countdown">
+                <EventCountdown />
               </div>
-
-              <p className="hero-scroll">
-                <span className="hero-scroll__line" aria-hidden="true" />
-                SCROLL TO TRANSFORM
-              </p>
+              <a className="button button--register hero-join" href="#rules">
+                HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
+              </a>
             </div>
-          ) : (
-            <>
-              <h1 className="hero-visually-hidden">
-                {HERO.title} {HERO.titleAccent} — Robotics Fest
-              </h1>
-              <article
-                className="hero-story"
-                key={EVENT_OVERVIEW[storyIndex].index}
-              >
-                <p className="hero-story__index">
-                  {EVENT_OVERVIEW[storyIndex].index}
-                </p>
-                <h2 className="hero-story__title">
-                  {EVENT_OVERVIEW[storyIndex].title}
-                </h2>
-                <p className="hero-story__description">
-                  {EVENT_OVERVIEW[storyIndex].description}
-                </p>
-              </article>
-            </>
-          )}
+
+            <p className="hero-scroll">
+              <span className="hero-scroll__line" aria-hidden="true" />
+              SCROLL TO TRANSFORM
+            </p>
+          </div>
+
+          {storyWindowStart >= 0 ? (
+            <h1 className="hero-visually-hidden">
+              {HERO.title} {HERO.titleAccent} — Robotics Fest
+            </h1>
+          ) : null}
+          <div
+            className={`hero-story-window${storyWindowStart >= 0 ? " is-active" : ""}`}
+            aria-hidden={storyWindowStart < 0}
+          >
+            <div
+              className="hero-story-track"
+              style={{
+                transform: `translateY(-${Math.max(0, storyWindowStart) * 25}%)`,
+              }}
+            >
+              {EVENT_OVERVIEW.map((item, index) => (
+                <article
+                  className="hero-story"
+                  key={item.index}
+                  aria-hidden={
+                    storyWindowStart < 0 ||
+                    index < storyWindowStart ||
+                    index > storyWindowStart + 1
+                  }
+                >
+                  <p className="hero-story__index">{item.index}</p>
+                  <h2 className="hero-story__title">{item.title}</h2>
+                  <p className="hero-story__description">{item.description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div
