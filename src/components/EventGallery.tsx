@@ -73,11 +73,35 @@ export function EventGallery() {
 
   const [position, setPosition] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isGalleryVisible, setIsGalleryVisible] = useState(false);
+  const [isPageVisible, setIsPageVisible] = useState(false);
 
   const activeIndex = useMemo(() => {
     const rounded = Math.round(position);
     return ((rounded % CARD_COUNT) + CARD_COUNT) % CARD_COUNT;
   }, [position]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsGalleryVisible(entry.isIntersecting),
+      { threshold: 0.1 },
+    );
+    const updatePageVisibility = () =>
+      setIsPageVisible(document.visibilityState === "visible");
+
+    observer.observe(viewport);
+    updatePageVisibility();
+    document.addEventListener("visibilitychange", updatePageVisibility);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updatePageVisibility);
+      viewport.querySelectorAll("video").forEach((video) => video.pause());
+    };
+  }, []);
 
   useEffect(() => {
     const cards = viewportRef.current?.querySelectorAll(".gallery-card");
@@ -87,7 +111,11 @@ export function EventGallery() {
       const video = card.querySelector("video");
       if (!video) return;
 
-      if (card.classList.contains("is-active")) {
+      if (
+        isGalleryVisible &&
+        isPageVisible &&
+        card.classList.contains("is-active")
+      ) {
         void video.play().catch((error: unknown) => {
           console.error("Failed to play the active gallery video:", error);
         });
@@ -95,7 +123,7 @@ export function EventGallery() {
         video.pause();
       }
     });
-  }, [activeIndex]);
+  }, [activeIndex, isGalleryVisible, isPageVisible]);
 
   useEffect(() => {
     let frame = 0;

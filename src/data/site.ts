@@ -65,6 +65,31 @@ export const HERO = {
   status: "SYSTEM ONLINE",
 } as const;
 
+export const EVENT_OVERVIEW = [
+  {
+    index: "01 / WHAT",
+    title: "THE EVENT",
+    description:
+      "Two days. National-level robotics competition. One ultimate arena.",
+  },
+  {
+    index: "02 / WHEN",
+    title: "20—21 FEB",
+    description: "February 20 & 21, 2027. Mark your calendars.",
+  },
+  {
+    index: "03 / WHO",
+    title: "IEEE RAS",
+    description:
+      "Organised by IEEE Robotics and Automation Society, MEC.",
+  },
+  {
+    index: "04 / WHERE",
+    title: "KOCHI, INDIA",
+    description: "Model Engineering College, Thrikkakara, Kochi.",
+  },
+] as const;
+
 export const MARQUEE_WORDS = [
   "OPTIMUS PRIME",
   "BUMBLEBEE",
