@@ -56,7 +56,7 @@ export function TopBar() {
           {account ? (
             <div className="topbar__account" ref={menuRef}>
               <button
-                className="topbar__cta topbar__account-trigger"
+                className="button button--register topbar__cta topbar__account-trigger"
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-haspopup="menu"
@@ -104,7 +104,11 @@ export function TopBar() {
               )}
             </div>
           ) : (
-            <button className="topbar__cta" type="button" onClick={openAuth}>
+            <button
+              className="button button--register topbar__cta"
+              type="button"
+              onClick={openAuth}
+            >
               LOGIN
             </button>
           )}

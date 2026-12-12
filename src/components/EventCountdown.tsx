@@ -51,7 +51,7 @@ export function EventCountdown() {
   return (
     <div className="countdown" aria-label="Countdown to Omega 2.0">
       <p className="countdown__label">
-        <time dateTime={EVENT_START}>JAN 16—17, 2027</time>
+        <time dateTime={EVENT_START}>FEB 20—21, 2027</time>
       </p>
 
       {state.done || state.live ? (

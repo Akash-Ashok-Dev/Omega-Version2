@@ -263,21 +263,28 @@ footer {
 }
 
 .topbar__cta {
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 17px;
+  border: 2px solid #111;
+  background: var(--lime);
+  color: #111;
+  font: 0.68rem/1 "DM Mono", monospace;
+  letter-spacing: 0.06em;
+  box-shadow: 4px 4px 0 #5a4a00;
+  appearance: none;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
+  transition: 0.25s ease;
 }
 
 .topbar__cta:hover {
+  background: #111;
   color: var(--lime);
-  border-color: var(--lime);
+  border-color: #111;
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #5a4a00;
 }
 
 .topbar__account {
@@ -298,7 +305,7 @@ footer {
 }
 
 .topbar__account-caret {
-  color: var(--lime);
+  color: inherit;
   transition: transform 0.2s ease;
 }
 
