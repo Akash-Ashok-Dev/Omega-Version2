@@ -1,5 +1,6 @@
 import { EventGallery } from "@/components/EventGallery";
 import { Events } from "@/components/Events";
+import { FAQ } from "@/components/FAQ";
 import { Footer } from "@/components/Footer";
 import { Grain } from "@/components/Grain";
 import { Hero } from "@/components/Hero";
@@ -32,6 +33,7 @@ function AppContent() {
         <Rules />
         <Passes />
         <Timeline />
+        <FAQ />
       </main>
 
       <Footer />

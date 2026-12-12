@@ -90,6 +90,33 @@ export const EVENT_OVERVIEW = [
   },
 ] as const;
 
+export const FAQ_ITEMS = [
+  {
+    question: "What is OMEGA 2.0?",
+    answer:
+      "A two-day national-level robotics competition featuring Line Follower and Micromouse.",
+  },
+  {
+    question: "Can I participate in both competitions?",
+    answer:
+      "Yes! You can participate in both Line Follower and Micromouse.",
+  },
+  {
+    question: "Who can participate?",
+    answer: "Students from colleges and universities across India.",
+  },
+  {
+    question: "Do I need to bring my own robot?",
+    answer:
+      "Yes, participants must bring their own competition-ready robots.",
+  },
+  {
+    question: "Where and when is OMEGA 2.0 happening?",
+    answer:
+      "February 20–21, 2027, at Model Engineering College, Kochi.",
+  },
+] as const;
+
 export const MARQUEE_WORDS = [
   "OPTIMUS PRIME",
   "BUMBLEBEE",
