@@ -280,6 +280,92 @@ footer {
   border-color: var(--lime);
 }
 
+.topbar__account {
+  position: relative;
+}
+
+.topbar__account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(260px, 45vw);
+}
+
+.topbar__account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__account-caret {
+  color: var(--lime);
+  transition: transform 0.2s ease;
+}
+
+.topbar__account-trigger[aria-expanded="true"] .topbar__account-caret {
+  transform: rotate(180deg);
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 230px;
+  padding: 6px;
+  border: 1px solid rgba(255, 212, 0, 0.5);
+  background: #0d0d0d;
+  box-shadow: 8px 8px 0 rgba(201, 168, 0, 0.5),
+    0 24px 50px rgba(0, 0, 0, 0.55);
+  animation: account-menu-in 0.16s ease;
+}
+
+@keyframes account-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.account-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 0.68rem/1 "DM Mono", monospace;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.account-menu__item + .account-menu__item {
+  border-top: 1px solid var(--line);
+}
+
+.account-menu__item:hover:not(:disabled) {
+  background: rgba(255, 212, 0, 0.1);
+  color: var(--lime);
+}
+
+.account-menu__item:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-menu__badge {
+  font: 0.52rem/1 "DM Mono", monospace;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
 /* ---------- hero ---------- */
 
 .hero {
@@ -2780,6 +2866,34 @@ section {
 
 .auth-link:hover {
   color: var(--text);
+}
+
+.profile-fields {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0 0;
+}
+
+.profile-fields > div {
+  display: grid;
+  gap: 7px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.profile-fields dt {
+  color: var(--muted);
+  font: 0.6rem/1 "DM Mono", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.profile-fields dd {
+  margin: 0;
+  color: var(--text);
+  font: 1rem/1.4 "Space Grotesk", sans-serif;
+  word-break: break-word;
 }
 
 /* ---------- contact window ---------- */
