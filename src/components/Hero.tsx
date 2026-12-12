@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { EventCountdown } from "@/components/EventCountdown";
-import { HERO, HERO_IMAGE } from "@/data/site";
+import { EVENT_OVERVIEW, HERO, HERO_IMAGE } from "@/data/site";
 
 const TransformerStage = lazy(() => import("@/components/hero/TransformerStage"));
 
@@ -23,9 +23,22 @@ const HERO_FORM_LABELS = [
   { until: 1.01, label: "VEHICLE MODE" },
 ] as const;
 
+const STORY_START = 0.12;
+
+function getStoryIndex(progress: number) {
+  if (progress < STORY_START) return -1;
+
+  const storyProgress = (progress - STORY_START) / (1 - STORY_START);
+  return Math.min(
+    EVENT_OVERVIEW.length - 1,
+    Math.floor(storyProgress * EVENT_OVERVIEW.length),
+  );
+}
+
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const progressRef = useRef(0);
+  const storyIndexRef = useRef(-1);
   const percentRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
   const formRef = useRef<HTMLSpanElement>(null);
@@ -33,6 +46,7 @@ export function Hero() {
   const [webgl, setWebgl] = useState(false);
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [storyIndex, setStoryIndex] = useState(-1);
 
   useEffect(() => {
     setWebgl(canUseWebGL());
@@ -45,6 +59,14 @@ export function Hero() {
     const section = sectionRef.current;
     if (!section) return;
 
+    const syncStory = (value: number) => {
+      const next = getStoryIndex(value);
+      if (storyIndexRef.current === next) return;
+
+      storyIndexRef.current = next;
+      setStoryIndex(next);
+    };
+
     const params = new URLSearchParams(window.location.search);
     const debugValue = params.get("p");
     if (debugValue !== null) {
@@ -52,6 +74,7 @@ export function Hero() {
       if (Number.isFinite(debug)) {
         const value = Math.min(1, Math.max(0, debug));
         progressRef.current = value;
+        syncStory(value);
         section.style.setProperty("--p", value.toFixed(4));
         if (percentRef.current) {
           percentRef.current.textContent = `${Math.round(value * 100)
@@ -72,6 +95,7 @@ export function Hero() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       section.style.setProperty("--p", "0");
       progressRef.current = 0;
+      syncStory(0);
       return;
     }
 
@@ -86,6 +110,7 @@ export function Hero() {
       if (Math.abs(distance) < 0.0004) current = target;
 
       progressRef.current = current;
+      syncStory(current);
       section.style.setProperty("--p", current.toFixed(4));
       if (percentRef.current) {
         percentRef.current.textContent = `${Math.round(current * 100)
@@ -151,27 +176,51 @@ export function Hero() {
         </div>
 
         <div className="hero-copy">
-          <p className="eyebrow hero-eyebrow">{HERO.eyebrow}</p>
+          {storyIndex < 0 ? (
+            <div className="hero-intro">
+              <p className="eyebrow hero-eyebrow">{HERO.eyebrow}</p>
 
-          <h1 className="hero-title">
-            {HERO.title} <span>{HERO.titleAccent}</span>
-          </h1>
+              <h1 className="hero-title">
+                {HERO.title} <span>{HERO.titleAccent}</span>
+              </h1>
 
-          <p className="hero-blurb">{HERO.blurb}</p>
+              <p className="hero-blurb">{HERO.blurb}</p>
 
-          <div className="hero-controls">
-            <div className="hero-countdown">
-              <EventCountdown />
+              <div className="hero-controls">
+                <div className="hero-countdown">
+                  <EventCountdown />
+                </div>
+                <a className="button button--register hero-join" href="#rules">
+                  HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
+                </a>
+              </div>
+
+              <p className="hero-scroll">
+                <span className="hero-scroll__line" aria-hidden="true" />
+                SCROLL TO TRANSFORM
+              </p>
             </div>
-            <a className="button button--register hero-join" href="#rules">
-              HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
-            </a>
-          </div>
-
-          <p className="hero-scroll">
-            <span className="hero-scroll__line" aria-hidden="true" />
-            SCROLL TO TRANSFORM
-          </p>
+          ) : (
+            <>
+              <h1 className="hero-visually-hidden">
+                {HERO.title} {HERO.titleAccent} — Robotics Fest
+              </h1>
+              <article
+                className="hero-story"
+                key={EVENT_OVERVIEW[storyIndex].index}
+              >
+                <p className="hero-story__index">
+                  {EVENT_OVERVIEW[storyIndex].index}
+                </p>
+                <h2 className="hero-story__title">
+                  {EVENT_OVERVIEW[storyIndex].title}
+                </h2>
+                <p className="hero-story__description">
+                  {EVENT_OVERVIEW[storyIndex].description}
+                </p>
+              </article>
+            </>
+          )}
         </div>
 
         <div

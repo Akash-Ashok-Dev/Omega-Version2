@@ -124,6 +124,64 @@ main {
   max-width: min(46vw, 690px);
 }
 
+.hero-intro {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.hero-story {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.1vh, 26px);
+  max-width: 100%;
+  animation: hero-story-enter 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hero-story__index {
+  color: var(--lime);
+  font: 0.72rem/1.2 "DM Mono", monospace;
+  letter-spacing: 0.2em;
+}
+
+.hero-story__title {
+  color: #fffdf0;
+  font: clamp(3rem, 6.4vw, 7rem) / 0.86 "Anton", sans-serif;
+  letter-spacing: -0.025em;
+  text-shadow: 3px 3px 0 #5a4a00, 6px 6px 0 var(--lime);
+  text-transform: uppercase;
+}
+
+.hero-story__description {
+  max-width: 36ch;
+  color: #d6d0b6;
+  font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+  line-height: 1.55;
+}
+
+.hero-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes hero-story-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .hero-eyebrow {
   font-size: 0.68rem;
   letter-spacing: 0.22em;
@@ -350,6 +408,10 @@ main {
     max-width: 48vw;
   }
 
+  .hero-story__title {
+    font-size: clamp(2.9rem, 7.2vw, 5.8rem);
+  }
+
   .hero-title {
     font-size: clamp(3.7rem, 9.6vw, 8.6rem);
   }
@@ -382,6 +444,14 @@ main {
     align-self: start;
     max-width: 100%;
     gap: 12px;
+  }
+
+  .hero-story {
+    gap: 12px;
+  }
+
+  .hero-story__title {
+    font-size: clamp(3rem, 12vw, 5.8rem);
   }
 
   .hero-eyebrow {
@@ -452,6 +522,11 @@ main {
 
   .hero-title {
     font-size: clamp(3.2rem, 17vw, 5.6rem);
+    text-shadow: 2px 2px 0 #5a4a00, 4px 4px 0 var(--lime);
+  }
+
+  .hero-story__title {
+    font-size: clamp(2.75rem, 13vw, 4.8rem);
     text-shadow: 2px 2px 0 #5a4a00, 4px 4px 0 var(--lime);
   }
 
@@ -557,6 +632,10 @@ main {
   }
 
   .hero-scroll__line::after {
+    animation: none;
+  }
+
+  .hero-story {
     animation: none;
   }
 }

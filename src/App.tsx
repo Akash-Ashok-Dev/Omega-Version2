@@ -1,5 +1,4 @@
 import { EventGallery } from "@/components/EventGallery";
-import { EventOverview } from "@/components/EventOverview";
 import { Events } from "@/components/Events";
 import { Footer } from "@/components/Footer";
 import { Grain } from "@/components/Grain";
@@ -27,7 +26,6 @@ function AppContent() {
       <main>
         <TopBar />
         <Hero />
-        <EventOverview />
         <Marquee />
         <Events />
         <EventGallery />

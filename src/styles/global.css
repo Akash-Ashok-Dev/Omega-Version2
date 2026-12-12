@@ -444,48 +444,6 @@ footer {
   line-height: 1.5;
 }
 
-.event-overview {
-  padding: clamp(28px, 5vw, 64px) var(--gutter);
-}
-
-.event-overview__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 20px);
-}
-
-.event-overview__card {
-  min-width: 0;
-  padding: clamp(18px, 3vw, 30px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.event-overview__index {
-  color: var(--lime);
-  font: 600 0.9rem/1.2 "Space Grotesk", sans-serif;
-}
-
-.event-overview__title {
-  margin-top: 18px;
-  font: 700 clamp(1.35rem, 3vw, 2rem)/1.1 "Space Grotesk", sans-serif;
-  text-transform: uppercase;
-}
-
-.event-overview__description {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: clamp(0.95rem, 1.6vw, 1.2rem);
-  line-height: 1.5;
-}
-
-@media (max-width: 600px) {
-  .event-overview__grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .countdown {
   position: relative;
   z-index: 2;
