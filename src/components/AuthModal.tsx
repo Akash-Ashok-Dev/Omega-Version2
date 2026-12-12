@@ -1,0 +1,352 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { apiUrl } from "@/lib/api";
+import { useAuth, type AuthAccount } from "@/context/auth";
+
+type Mode = "login" | "signup" | "forgot";
+
+function firstFieldError(body: unknown) {
+  const fields = (body as { fields?: Record<string, unknown> } | null)?.fields;
+  if (!fields) return undefined;
+  return Object.values(fields)[0];
+}
+
+export function AuthModal() {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const { closeAuth, authenticate } = useAuth();
+  const [mode, setMode] = useState<Mode>("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeAuth();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), a[href]',
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [closeAuth]);
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError("");
+    setNotice("");
+    setPassword("");
+  }
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch(apiUrl("/api/auth/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const body = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const fieldError = firstFieldError(body);
+        throw new Error(
+          typeof fieldError === "string"
+            ? fieldError
+            : body?.error ?? "Login failed. Please try again.",
+        );
+      }
+
+      authenticate(body.account as AuthAccount);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Login failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSignup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch(apiUrl("/api/auth/signup"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        }),
+      });
+      const body = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const fieldError = firstFieldError(body);
+        throw new Error(
+          typeof fieldError === "string"
+            ? fieldError
+            : body?.error ?? "Could not create your account.",
+        );
+      }
+
+      setMode("login");
+      setPassword("");
+      setNotice("Account created. Please log in with your new password.");
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not create your account.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const title =
+    mode === "signup"
+      ? "Sign up"
+      : mode === "forgot"
+        ? "Forgot password"
+        : "Log in";
+
+  return (
+    <div
+      className="auth-modal"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeAuth();
+      }}
+    >
+      <div
+        className="auth-modal__window"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        ref={dialogRef}
+      >
+        <button
+          className="auth-modal__close"
+          type="button"
+          onClick={closeAuth}
+          ref={closeRef}
+          aria-label="Close account dialog"
+        >
+          ×
+        </button>
+
+        <p className="eyebrow">OMEGA &apos;26 / ACCOUNT</p>
+        <h2 id="auth-modal-title">{title}</h2>
+
+        {mode === "login" && (
+          <>
+            <p className="auth-modal__lede">
+              Log in with your email and password.
+            </p>
+            <form className="auth-form" onSubmit={handleLogin}>
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+
+              {notice && (
+                <p className="auth-form__notice" role="status">
+                  {notice}
+                </p>
+              )}
+              {error && (
+                <p className="auth-form__error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button
+                className="auth-form__submit"
+                type="submit"
+                disabled={submitting}
+              >
+                {submitting ? "Logging in…" : "Log in ↗"}
+              </button>
+            </form>
+
+            <div className="auth-modal__links">
+              <button
+                className="auth-link"
+                type="button"
+                onClick={() => switchMode("forgot")}
+              >
+                Forgot password?
+              </button>
+              <p>
+                Don&apos;t have an account?{" "}
+                <button
+                  className="auth-link"
+                  type="button"
+                  onClick={() => switchMode("signup")}
+                >
+                  Sign up
+                </button>
+              </p>
+            </div>
+          </>
+        )}
+
+        {mode === "signup" && (
+          <>
+            <p className="auth-modal__lede">
+              Create your account to register and track your passes.
+            </p>
+            <form className="auth-form" onSubmit={handleSignup}>
+              <label>
+                Name
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  minLength={2}
+                  maxLength={120}
+                  autoComplete="name"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  maxLength={255}
+                  autoComplete="email"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  maxLength={200}
+                  autoComplete="new-password"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+
+              {error && (
+                <p className="auth-form__error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button
+                className="auth-form__submit"
+                type="submit"
+                disabled={submitting}
+              >
+                {submitting ? "Creating account…" : "Create account ↗"}
+              </button>
+            </form>
+
+            <div className="auth-modal__links">
+              <p>
+                Already have an account?{" "}
+                <button
+                  className="auth-link"
+                  type="button"
+                  onClick={() => switchMode("login")}
+                >
+                  Log in
+                </button>
+              </p>
+            </div>
+          </>
+        )}
+
+        {mode === "forgot" && (
+          <>
+            <p className="auth-modal__lede">
+              Password reset is coming soon. For now, contact the organizers at{" "}
+              <a href="mailto:omegamec24@gmail.com">omegamec24@gmail.com</a> for
+              help recovering your account.
+            </p>
+            <div className="auth-modal__links">
+              <button
+                className="auth-link"
+                type="button"
+                onClick={() => switchMode("login")}
+              >
+                Back to log in
+              </button>
+            </div>
+          </>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+export default AuthModal;

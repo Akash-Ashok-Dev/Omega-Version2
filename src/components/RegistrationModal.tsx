@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { apiUrl } from "@/lib/api";
+import { useAuth } from "@/context/auth";
 
 type RegistrationModalProps = {
   eventTitle: string;
@@ -73,6 +74,8 @@ export function RegistrationModal({
 }: RegistrationModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { account, authOpen, openAuth } = useAuth();
+  const isLocked = !account;
   const [phase, setPhase] = useState<Phase>("form");
   const [error, setError] = useState("");
   const [result, setResult] = useState<RegistrationResponse | null>(null);
@@ -101,9 +104,11 @@ export function RegistrationModal({
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
+    if (!authOpen) closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (authOpen) return;
+
       if (event.key === "Escape") {
         onClose();
         return;
@@ -112,9 +117,11 @@ export function RegistrationModal({
       if (event.key !== "Tab") return;
       const dialog = dialogRef.current;
       if (!dialog) return;
-      const focusable = dialog.querySelectorAll<HTMLElement>(
-        "button:not([disabled]), input:not([disabled]), select, a[href]",
-      );
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled]), select, a[href]",
+        ),
+      ).filter((element) => !element.closest("[inert]"));
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -133,7 +140,7 @@ export function RegistrationModal({
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [onClose]);
+  }, [authOpen, onClose]);
 
   function updateMember(index: number, field: MemberField, value: string) {
     setMembers((current) =>
@@ -289,7 +296,7 @@ export function RegistrationModal({
       }}
     >
       <div
-        className="registration-modal__window"
+        className={`registration-modal__window${isLocked ? " is-locked" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="registration-modal-title"
@@ -305,10 +312,31 @@ export function RegistrationModal({
           ×
         </button>
 
+        {isLocked && (
+          <div className="registration-modal__lock">
+            <div className="registration-modal__lock-card">
+              <p className="eyebrow">ACCOUNT REQUIRED</p>
+              <h3>Sign in to register</h3>
+              <p>
+                Sign in to your Omega account or create one to continue
+                registering your team.
+              </p>
+              <button
+                className="registration-form__submit"
+                type="button"
+                onClick={openAuth}
+              >
+                Sign in to register ↗
+              </button>
+            </div>
+          </div>
+        )}
+
         <div
           className={`registration-modal__content${
             result ? " has-payment" : ""
           }`}
+          inert={isLocked}
         >
           <div className="registration-modal__intro">
             <p className="eyebrow">

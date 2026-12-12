@@ -10,8 +10,13 @@ import { Rules } from "@/components/Rules";
 import { Timeline } from "@/components/Timeline";
 import { SideNav } from "@/components/SideNav";
 import { TopBar } from "@/components/TopBar";
+import { AuthModal } from "@/components/AuthModal";
+import { AuthProvider } from "@/context/AuthProvider";
+import { useAuth } from "@/context/auth";
 
-export default function App() {
+function AppContent() {
+  const { authOpen } = useAuth();
+
   return (
     <>
       <Loader />
@@ -30,6 +35,16 @@ export default function App() {
       </main>
 
       <Footer />
+
+      {authOpen && <AuthModal />}
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

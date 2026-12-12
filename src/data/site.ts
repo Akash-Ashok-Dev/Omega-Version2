@@ -179,13 +179,13 @@ export const EVENT_PICS: readonly EventPic[] = [
 export const PASSES: readonly Pass[] = [
   {
     id: "line-follower",
-    kind: "OMEGA 2.0 / Line Follower",
+    kind: "Line Follower",
     title: "Line Follower",
     description: "Robotics workshops, prelims & arena time",
   },
   {
     id: "maze-solver",
-    kind: "OMEGA 2.0 / Maze Solver",
+    kind: "Maze Solver",
     title: "Maze Solver",
     description: "Combats, maze runs & tech expos",
   },
@@ -193,17 +193,17 @@ export const PASSES: readonly Pass[] = [
 
 export const PASSES_TYPE: readonly Pass_type[] = [
   {
-    kind: "OMEGA 2.0 / RAS",
+    kind: "OMEGA 2.0",
     title: "RAS",
     price: "1099",
   },
   {
-    kind: "OMEGA 2.0/ IEEE",
+    kind: "OMEGA 2.0",
     title: "IEEE",
     price: "1499",
   },
   {
-    kind: "OMEGA 2.0 / Non-IEEE",
+    kind: "OMEGA 2.0",
     title: "Non-IEEE",
     price: "1799",
   },
@@ -264,6 +264,12 @@ export const TEAM: readonly TeamMember[] = [
     role: "RAS Chair",
     email: "aarjithvj@gmail.com",
     phone: "+91 89214 55932",
+  },
+  {
+    name: "Ethan",
+    role: "Event Lead",
+    email: "ethan@gmail.com",
+    phone: "+91 85470 95950",
   },
   {
     name: "Anan",

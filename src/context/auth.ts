@@ -1,0 +1,27 @@
+import { createContext, useContext } from "react";
+
+export type AuthAccount = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt?: string;
+};
+
+export type AuthContextValue = {
+  account: AuthAccount | null;
+  authOpen: boolean;
+  openAuth: () => void;
+  closeAuth: () => void;
+  authenticate: (account: AuthAccount) => void;
+  signOut: () => void;
+};
+
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

@@ -71,7 +71,7 @@ export async function sendTicketEmail({ to, ticket, registration }) {
     .join(" / ");
   const teamName = escapeHtml(registration.teamName);
   const leaderName = escapeHtml(registration.name);
-  const shortCode = escapeHtml(ticket.shortCode);
+  const registrationId = escapeHtml(registration.registrationId);
   const eventLabel = escapeHtml(eventLine);
   const ticketUrl = escapeHtml(ticket.url);
 
@@ -84,9 +84,9 @@ export async function sendTicketEmail({ to, ticket, registration }) {
         <div style="background:#ffffff;padding:16px;text-align:center;">
           <img src="cid:omega-ticket" alt="Ticket QR code" width="320" height="320" style="display:block;margin:0 auto;max-width:100%;height:auto;" />
         </div>
-        <p style="margin:20px 0 4px;color:#c9c9c9;font-size:12px;letter-spacing:1px;">SHORT CODE</p>
-        <p style="margin:0 0 16px;font-family:monospace;font-size:28px;letter-spacing:3px;color:#ffd400;">${shortCode}</p>
-        <p style="margin:0 0 16px;color:#c9c9c9;line-height:1.5;">Show this QR code at the venue. Turn your screen brightness up. If the code cannot be scanned, the volunteer can enter the short code.</p>
+        <p style="margin:20px 0 4px;color:#c9c9c9;font-size:12px;letter-spacing:1px;">REGISTRATION ID</p>
+        <p style="margin:0 0 16px;font-family:monospace;font-size:18px;color:#ffd400;word-break:break-all;">${registrationId}</p>
+        <p style="margin:0 0 16px;color:#c9c9c9;line-height:1.5;">Show this QR code at the venue. Turn your screen brightness up. If the code cannot be scanned, provide the registration ID.</p>
         <a href="${ticketUrl}" style="display:inline-block;background:#ffd400;color:#111;padding:12px 16px;text-decoration:none;font-weight:bold;">Open ticket page</a>
         <p style="margin:20px 0 0;color:#8f8f8f;font-size:12px;">Leader: ${leaderName}</p>
       </div>
@@ -98,11 +98,11 @@ export async function sendTicketEmail({ to, ticket, registration }) {
     `Team: ${registration.teamName}`,
     `Event: ${eventLine}`,
     `Leader: ${registration.name}`,
-    `Short code: ${ticket.shortCode}`,
+    `Registration ID: ${registration.registrationId}`,
     `Ticket: ${ticket.url}`,
     "",
     "Show this QR code at the venue. Turn your screen brightness up.",
-    "If the code cannot be scanned, the volunteer can enter the short code.",
+    "If the code cannot be scanned, provide the registration ID.",
   ].join("\n");
 
   const subjectTeam = String(registration.teamName ?? "")

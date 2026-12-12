@@ -1,4 +1,9 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import {
+  randomBytes,
+  randomUUID,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -110,6 +115,8 @@ const ALLOWED_PASS_TYPES = new Set(["RAS", "IEEE", "Non-IEEE"]);
 const PAYMENT_STATUSES = new Set(["PENDING", "SUCCESS", "FAILED"]);
 const MAX_TEAM_MEMBERS = 3;
 const MAX_MEMBERSHIP_ID_LENGTH = 100;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 200;
 
 const REGISTRATION_SELECT = `
   id, team_name, name, mobile_number, mail, department, college,
@@ -187,6 +194,29 @@ const updateTransactionId = db.prepare(`
   UPDATE registrations SET transaction_id = ? WHERE id = ?
 `);
 
+const insertAccount = db.prepare(`
+  INSERT INTO accounts (id, name, email, password_hash)
+  VALUES (?, ?, ?, ?)
+`);
+
+const selectAccountByEmail = db.prepare(`
+  SELECT id, name, email, created_at
+  FROM accounts
+  WHERE email = ?
+`);
+
+const selectAccountCredentials = db.prepare(`
+  SELECT id, name, email, password_hash, created_at
+  FROM accounts
+  WHERE email = ?
+`);
+
+const selectAccounts = db.prepare(`
+  SELECT id, name, email, created_at
+  FROM accounts
+  ORDER BY created_at DESC, id DESC
+`);
+
 const issueTicket = db.prepare(`
   UPDATE registrations
   SET ticket_token = ?, short_code = ?
@@ -226,6 +256,26 @@ const markCheckedIn = db.prepare(`
 
 function asString(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function hashPassword(password) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored).split(":");
+  if (!salt || !hash) return false;
+  try {
+    const expected = Buffer.from(hash, "hex");
+    const actual = scryptSync(password, salt, expected.length);
+    return (
+      actual.length === expected.length && timingSafeEqual(actual, expected)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function toPublicMember(member) {
@@ -505,6 +555,18 @@ const loginRateLimit = createRateLimit(
   "Too many login attempts. Please try again later.",
 );
 
+const accountLoginRateLimit = createRateLimit(
+  10,
+  15 * 60 * 1000,
+  "Too many login attempts. Please try again later.",
+);
+
+const signupRateLimit = createRateLimit(
+  10,
+  60 * 60 * 1000,
+  "Too many sign-up attempts. Please try again later.",
+);
+
 const ticketLookupRateLimit = createRateLimit(
   60,
   60 * 1000,
@@ -555,6 +617,110 @@ app.use(
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
+});
+
+app.post("/api/auth/signup", signupRateLimit, (req, res) => {
+  const name = asString(req.body?.name);
+  const email = asString(req.body?.email).toLowerCase();
+  const password =
+    typeof req.body?.password === "string" ? req.body.password : "";
+
+  const errors = {};
+  if (name.length < 2 || name.length > 120) {
+    errors.name = "Name must be between 2 and 120 characters.";
+  }
+  if (!EMAIL_RE.test(email) || email.length > 255) {
+    errors.email = "Enter a valid email address.";
+  }
+  if (
+    password.length < MIN_PASSWORD_LENGTH ||
+    password.length > MAX_PASSWORD_LENGTH
+  ) {
+    errors.password = `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`;
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({
+      error: "Please fix the highlighted fields.",
+      fields: errors,
+    });
+  }
+
+  if (selectAccountByEmail.get(email)) {
+    return res
+      .status(409)
+      .json({ error: "An account with this email already exists." });
+  }
+
+  const id = randomUUID();
+  try {
+    insertAccount.run(id, name, email, hashPassword(password));
+  } catch (error) {
+    if (String(error?.message ?? "").includes("UNIQUE")) {
+      return res
+        .status(409)
+        .json({ error: "An account with this email already exists." });
+    }
+    console.error("Failed to create account:", error);
+    return res.status(500).json({
+      error: "Could not create your account. Please try again.",
+    });
+  }
+
+  const account = selectAccountByEmail.get(email);
+  return res.status(201).json({
+    account: {
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      createdAt: account.created_at,
+    },
+  });
+});
+
+app.post("/api/auth/login", accountLoginRateLimit, (req, res) => {
+  const email = asString(req.body?.email).toLowerCase();
+  const password =
+    typeof req.body?.password === "string" ? req.body.password : "";
+
+  if (!email || !password) {
+    return res.status(400).json({
+      error: "Enter your email and password.",
+    });
+  }
+
+  const account = selectAccountCredentials.get(email);
+  if (!account) {
+    return res.status(404).json({ error: "Account does not exist." });
+  }
+
+  if (!verifyPassword(password, account.password_hash)) {
+    return res.status(401).json({ error: "Wrong password." });
+  }
+
+  return res.json({
+    account: {
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      createdAt: account.created_at,
+    },
+  });
+});
+
+app.get("/api/admin/accounts", (req, res) => {
+  if (!hasValidAdminToken(req)) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
+  return res.json({
+    accounts: selectAccounts.all().map((account) => ({
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      createdAt: account.created_at,
+    })),
+  });
 });
 
 app.get("/api/admin/backup", (req, res) => {
@@ -1057,6 +1223,7 @@ app.patch("/api/registrations/:id", async (req, res) => {
           url: ticketUrl,
         },
         registration: {
+          registrationId: current.id,
           teamName: current.team_name,
           name: current.name,
           eventTitle: current.event_title,

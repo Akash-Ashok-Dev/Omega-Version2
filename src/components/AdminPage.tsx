@@ -55,6 +55,17 @@ type Registration = {
 
 type Summary = Record<PaymentStatus, number>;
 
+type Account = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+};
+
+type AccountsResponse = {
+  accounts: Account[];
+};
+
 type CheckInSummary = {
   total: number;
   checkedIn: number;
@@ -491,10 +502,11 @@ export function AdminPage() {
   const [summary, setSummary] = useState<Summary>(EMPTY_SUMMARY);
   const [checkInSummary, setCheckInSummary] =
     useState<CheckInSummary>(EMPTY_CHECK_IN);
-  const [view, setView] = useState<"registrations" | "scanner">(
+  const [view, setView] = useState<"registrations" | "scanner" | "accounts">(
     "registrations",
   );
   const [search, setSearch] = useState("");
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [loading, setLoading] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -558,13 +570,52 @@ export function AdminPage() {
     }
   }, [token, status, search]);
 
+  const loadAccounts = useCallback(async () => {
+    if (!token) return;
+
+    setLoading(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(apiUrl("/api/admin/accounts"), {
+        headers: { "x-admin-token": token },
+      });
+      const body = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        setToken("");
+        setError("Session expired. Please log in again.");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(body?.error ?? "Could not load accounts.");
+      }
+
+      const data = body as AccountsResponse;
+      setAccounts(data.accounts ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Could not load accounts.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
-    if (!token || view === "scanner") return;
+    if (!token || view !== "registrations") return;
     const timer = window.setTimeout(() => {
       void refresh();
     }, 250);
     return () => window.clearTimeout(timer);
   }, [refresh, token, view]);
+
+  useEffect(() => {
+    if (!token || view !== "accounts") return;
+    void loadAccounts();
+  }, [loadAccounts, token, view]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -605,6 +656,7 @@ export function AdminPage() {
     setRecords([]);
     setSummary(EMPTY_SUMMARY);
     setCheckInSummary(EMPTY_CHECK_IN);
+    setAccounts([]);
     setView("registrations");
     setError("");
     setNotice("");
@@ -766,20 +818,30 @@ export function AdminPage() {
           <div>
             <p className="eyebrow">OMEGA 2.0 / CONTROL ROOM</p>
             <h1 className="admin__title">
-              {view === "scanner" ? "Check-in" : "Registrations"}
+              {view === "scanner"
+                ? "Check-in"
+                : view === "accounts"
+                  ? "Accounts"
+                  : "Registrations"}
             </h1>
             <p className="admin__subtitle">
               {view === "scanner"
                 ? "Scan and verify tickets at the venue"
-                : `${records.length} shown · live records from the server database`}
+                : view === "accounts"
+                  ? `${accounts.length} registered account${
+                      accounts.length === 1 ? "" : "s"
+                    } · stored in the server database`
+                  : `${records.length} shown · live records from the server database`}
             </p>
           </div>
           <div className="admin__actions">
-            {view === "registrations" && (
+            {view !== "scanner" && (
               <button
                 className="admin__button admin__button--ghost"
                 type="button"
-                onClick={() => void refresh()}
+                onClick={() =>
+                  void (view === "accounts" ? loadAccounts() : refresh())
+                }
                 disabled={loading}
               >
                 {loading ? "Refreshing…" : "Refresh ↻"}
@@ -815,6 +877,15 @@ export function AdminPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={view === "accounts"}
+            className={view === "accounts" ? "is-active" : ""}
+            onClick={() => setView("accounts")}
+          >
+            Accounts
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={view === "scanner"}
             className={view === "scanner" ? "is-active" : ""}
             onClick={() => setView("scanner")}
@@ -829,6 +900,57 @@ export function AdminPage() {
           >
             <CheckInScanner token={token} onUnauthorized={handleLogout} />
           </Suspense>
+        ) : view === "accounts" ? (
+          <>
+            {error && (
+              <p className="admin-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <section className="admin-pass" aria-label="User accounts">
+              <header className="admin-pass__head">
+                <div className="admin-pass__title">
+                  <p className="eyebrow">AUTH / ACCOUNTS</p>
+                  <h2>Accounts</h2>
+                  <p className="admin__subtitle">
+                    Names and emails collected from the site login popup
+                  </p>
+                </div>
+              </header>
+
+              <div className="admin-table-wrap">
+                <table className="admin-table admin-table--accounts">
+                  <thead>
+                    <tr>
+                      <th>Created</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accounts.length === 0 ? (
+                      <tr>
+                        <td className="admin-empty" colSpan={3}>
+                          {loading ? "Loading accounts…" : "No accounts yet."}
+                        </td>
+                      </tr>
+                    ) : (
+                      accounts.map((account) => (
+                        <tr key={account.id}>
+                          <td className="admin-table__muted">
+                            {formatTicketDate(account.createdAt)}
+                          </td>
+                          <td>{account.name}</td>
+                          <td>{account.email}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </>
         ) : (
           <>
             <section className="admin-stats" aria-label="Registration totals">

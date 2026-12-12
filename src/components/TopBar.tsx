@@ -1,7 +1,10 @@
 import { HERO } from "@/data/site";
 import { AutobotDevice } from "@/components/AutobotDevice";
+import { useAuth } from "@/context/auth";
 
 export function TopBar() {
+  const { account, openAuth, signOut } = useAuth();
+
   return (
     <header className="topbar">
       <div className="topbar__left">
@@ -10,13 +13,14 @@ export function TopBar() {
       </div>
       <div className="topbar__dates">{HERO.dates}</div>
       <div className="topbar__actions">
-        <a className="topbar__cta" href="/ticket">
-          MY TICKET
-        </a>
-        <span className="topbar__separator" aria-hidden="true" />
-        <a className="topbar__cta" href="#contact">
-          MEET THE TEAM ↗
-        </a>
+        <button
+          className="topbar__cta"
+          type="button"
+          onClick={account ? signOut : openAuth}
+          title={account ? `Signed in as ${account.email}` : undefined}
+        >
+          {account ? "LOG OUT" : "LOGIN"}
+        </button>
       </div>
     </header>
   );

@@ -43,7 +43,7 @@ export function Passes() {
                     </div>
 
                     <div className="pass__details">
-                      <h3>{pass.title}</h3>
+                      <h3>{passType.title}</h3>
                       <p>FOR {passType.title} MEMBER</p>
                       <div className="pass__meta">
                         <span><span aria-hidden="true">⌖</span> MEC, KOCHI</span>
