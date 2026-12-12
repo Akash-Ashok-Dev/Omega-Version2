@@ -9,7 +9,7 @@ export function Footer() {
   return (
     <>
       <footer id="contact" className="footer">
-        <div>
+        <div className="footer__main">
           <h2>
             {FOOTER.titleLines.map((line) => (
               <span key={line} className="footer__line">
@@ -17,18 +17,36 @@ export function Footer() {
               </span>
             ))}
           </h2>
-          <p>{FOOTER.note}</p>
+
+          <button
+            className="button"
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+          >
+            CONTACT THE TEAM <strong aria-hidden="true">↗</strong>
+          </button>
         </div>
 
-        <button
-          className="button"
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-        >
-          CONTACT THE TEAM <strong aria-hidden="true">↗</strong>
-        </button>
+        <div className="footer__partners" aria-label="IEEE partners">
+          <img
+            className="footer__partner footer__partner--ieee"
+            src="/IEEE.png"
+            alt="IEEE"
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            className="footer__partner footer__partner--mec"
+            src="/IEEE%20MEC.png"
+            alt="IEEE MEC Student Branch"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+
+        <p className="footer__note">{FOOTER.note}</p>
       </footer>
 
       <ContactModal open={open} onClose={() => setOpen(false)} />

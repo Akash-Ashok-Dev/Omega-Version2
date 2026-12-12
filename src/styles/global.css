@@ -2043,6 +2043,11 @@ section {
 .footer {
   padding: 50px var(--gutter);
   border-top: 1px solid var(--line);
+  display: grid;
+  gap: 30px;
+}
+
+.footer__main {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -2058,10 +2063,34 @@ section {
   display: block;
 }
 
+.footer__partners {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 6vw, 72px);
+}
+
+.footer__partner {
+  display: block;
+  background: #fff;
+  object-fit: cover;
+}
+
+.footer__partner--ieee {
+  width: clamp(160px, 20vw, 220px);
+  height: 90px;
+}
+
+.footer__partner--mec {
+  width: 120px;
+  height: 120px;
+}
+
 .footer p {
-  margin-top: 12px;
+  margin: 0;
   color: var(--muted);
   font: 0.75rem/1.5 "DM Mono", monospace;
+  text-align: center;
 }
 
 /* ---------- reveal on scroll ---------- */
@@ -2251,8 +2280,29 @@ section {
 
   .footer {
     padding-bottom: 90px;
+  }
+
+  .footer__main {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .footer__partners {
+    gap: 24px;
+  }
+
+  .footer__partner--ieee {
+    width: 150px;
+    height: 76px;
+  }
+
+  .footer__partner--mec {
+    width: 96px;
+    height: 96px;
+  }
+
+  .footer p {
+    text-align: left;
   }
 
   .proshow {
