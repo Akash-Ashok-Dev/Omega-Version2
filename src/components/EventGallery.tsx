@@ -420,11 +420,13 @@ export function EventGallery() {
                   </span>
                 </span>
 
-                <span
-                  className="gallery-card__reflection"
-                  style={{ backgroundImage: `url("${picture.image}")` }}
-                  aria-hidden="true"
-                />
+                {picture.mediaType !== "video" && (
+                  <span
+                    className="gallery-card__reflection"
+                    style={{ backgroundImage: `url("${picture.image}")` }}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
