@@ -72,6 +72,31 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS account_sessions (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT NOT NULL,
+    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS account_sessions_token_idx
+    ON account_sessions (token);
+
+  CREATE INDEX IF NOT EXISTS account_sessions_expires_idx
+    ON account_sessions (expires_at);
+
+  CREATE TABLE IF NOT EXISTS password_reset_requests (
+    account_id TEXT PRIMARY KEY,
+    requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT NOT NULL,
+    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS password_reset_requests_expires_idx
+    ON password_reset_requests (expires_at);
+
   CREATE INDEX IF NOT EXISTS registrations_mail_idx
     ON registrations (mail);
 

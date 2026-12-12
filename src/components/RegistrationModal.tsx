@@ -74,7 +74,7 @@ export function RegistrationModal({
 }: RegistrationModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const { account, authOpen, openAuth } = useAuth();
+  const { account, token, authOpen, openAuth } = useAuth();
   const isLocked = !account;
   const [phase, setPhase] = useState<Phase>("form");
   const [error, setError] = useState("");
@@ -183,7 +183,10 @@ export function RegistrationModal({
     try {
       const response = await fetch(apiUrl("/api/register"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload),
       });
       const body = await response.json().catch(() => null);

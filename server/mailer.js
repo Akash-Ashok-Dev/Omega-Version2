@@ -23,6 +23,19 @@ function smtpConfig() {
   };
 }
 
+function getTransporter(config) {
+  transporter ??= nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: config.auth,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+  return transporter;
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(
     /[&<>"']/g,
@@ -41,23 +54,14 @@ export async function sendTicketEmail({ to, ticket, registration }) {
   const config = smtpConfig();
   if (!config) {
     if (!warned) {
-      console.warn("SMTP is not configured; ticket emails are disabled.");
+      console.warn("SMTP is not configured; outgoing emails are disabled.");
       warned = true;
     }
     return false;
   }
   if (!to) return false;
 
-  transporter ??= nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.secure,
-    auth: config.auth,
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 15_000,
-  });
-
+  const mailer = getTransporter(config);
   const qrBuffer = await QRCode.toBuffer(ticket.token, {
     type: "png",
     width: 360,
@@ -109,7 +113,7 @@ export async function sendTicketEmail({ to, ticket, registration }) {
     .replace(/[\r\n]+/g, " ")
     .trim();
 
-  await transporter.sendMail({
+  await mailer.sendMail({
     from: config.from,
     to,
     subject: `Your Omega 2.0 ticket — ${subjectTeam}`,
@@ -122,6 +126,52 @@ export async function sendTicketEmail({ to, ticket, registration }) {
         cid: "omega-ticket",
       },
     ],
+  });
+
+  return true;
+}
+
+export async function sendPasswordResetEmail({ to, otp, expiresInMinutes }) {
+  const config = smtpConfig();
+  if (!config) {
+    if (!warned) {
+      console.warn("SMTP is not configured; outgoing emails are disabled.");
+      warned = true;
+    }
+    return false;
+  }
+  if (!to) return false;
+
+  const mailer = getTransporter(config);
+  const code = escapeHtml(otp);
+  const minutes = Number(expiresInMinutes) || 15;
+
+  const html = `
+    <div style="background:#0d0d0d;padding:24px;font-family:Arial,sans-serif;color:#f5f5f5;">
+      <div style="max-width:520px;margin:0 auto;background:#151300;border:1px solid #ffd400;padding:24px;">
+        <p style="margin:0 0 8px;color:#ffd400;font-size:12px;letter-spacing:2px;">OMEGA 2.0 / PASSWORD RESET</p>
+        <h1 style="margin:0 0 12px;font-size:28px;line-height:1.1;">Your OTP</h1>
+        <p style="margin:0 0 20px;color:#c9c9c9;line-height:1.5;">Enter this 6-digit code to reset your account password. It expires in ${minutes} minutes.</p>
+        <div style="background:#ffd400;color:#111;padding:18px 20px;text-align:center;font-family:monospace;font-size:36px;font-weight:bold;letter-spacing:8px;">${code}</div>
+        <p style="margin:20px 0 0;color:#8f8f8f;font-size:12px;line-height:1.5;">If you did not request a password reset, you can ignore this email.</p>
+      </div>
+    </div>
+  `;
+
+  const text = [
+    "OMEGA 2.0 / PASSWORD RESET",
+    `Your OTP: ${otp}`,
+    `This code expires in ${minutes} minutes.`,
+    "",
+    "If you did not request a password reset, you can ignore this email.",
+  ].join("\n");
+
+  await mailer.sendMail({
+    from: config.from,
+    to,
+    subject: "Your Omega 2.0 password reset OTP",
+    text,
+    html,
   });
 
   return true;

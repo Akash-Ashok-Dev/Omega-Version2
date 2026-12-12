@@ -9,10 +9,11 @@ export type AuthAccount = {
 
 export type AuthContextValue = {
   account: AuthAccount | null;
+  token: string | null;
   authOpen: boolean;
   openAuth: () => void;
   closeAuth: () => void;
-  authenticate: (account: AuthAccount) => void;
+  authenticate: (account: AuthAccount, token: string) => void;
   signOut: () => void;
 };
 

@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { apiUrl } from "@/lib/api";
 import {
   AuthContext,
   type AuthAccount,
@@ -13,23 +14,38 @@ import {
 
 const STORAGE_KEY = "omega-account";
 
-function readStoredAccount(): AuthAccount | null {
+type AuthSession = {
+  account: AuthAccount;
+  token: string;
+};
+
+function readStoredSession(): AuthSession | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<AuthAccount> | null;
+    const parsed = JSON.parse(raw) as
+      | { account?: Partial<AuthAccount>; token?: unknown }
+      | null;
+    const account = parsed?.account;
     if (
       parsed &&
-      typeof parsed.id === "string" &&
-      typeof parsed.name === "string" &&
-      typeof parsed.email === "string"
+      typeof parsed.token === "string" &&
+      account &&
+      typeof account.id === "string" &&
+      typeof account.name === "string" &&
+      typeof account.email === "string"
     ) {
       return {
-        id: parsed.id,
-        name: parsed.name,
-        email: parsed.email,
-        createdAt:
-          typeof parsed.createdAt === "string" ? parsed.createdAt : undefined,
+        account: {
+          id: account.id,
+          name: account.name,
+          email: account.email,
+          createdAt:
+            typeof account.createdAt === "string"
+              ? account.createdAt
+              : undefined,
+        },
+        token: parsed.token,
       };
     }
   } catch {
@@ -39,20 +55,22 @@ function readStoredAccount(): AuthAccount | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [account, setAccount] = useState<AuthAccount | null>(readStoredAccount);
+  const [session, setSession] = useState<AuthSession | null>(readStoredSession);
   const [authOpen, setAuthOpen] = useState(false);
+  const account = session?.account ?? null;
+  const token = session?.token ?? null;
 
   useEffect(() => {
-    if (account) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
+    if (session) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
-  }, [account]);
+  }, [session]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY) setAccount(readStoredAccount());
+      if (event.key === STORAGE_KEY) setSession(readStoredSession());
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -60,25 +78,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
-  const authenticate = useCallback((next: AuthAccount) => {
-    setAccount(next);
+  const authenticate = useCallback((next: AuthAccount, nextToken: string) => {
+    setSession({ account: next, token: nextToken });
     setAuthOpen(false);
   }, []);
   const signOut = useCallback(() => {
-    setAccount(null);
+    setSession(null);
     setAuthOpen(false);
-  }, []);
+    if (token) {
+      void fetch(apiUrl("/api/auth/logout"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => undefined);
+    }
+  }, [token]);
 
   const value = useMemo(
     () => ({
       account,
+      token,
       authOpen,
       openAuth,
       closeAuth,
       authenticate,
       signOut,
     }),
-    [account, authOpen, openAuth, closeAuth, authenticate, signOut],
+    [account, token, authOpen, openAuth, closeAuth, authenticate, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

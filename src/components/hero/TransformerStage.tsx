@@ -158,20 +158,15 @@ type BoxProps = {
 };
 
 function RBox({ size, mat, radius = 0.03, position, rotation, scale }: BoxProps) {
+  const [width, height, depth] = size;
   const geometry = useMemo(() => {
-    const smallest = Math.min(size[0], size[1], size[2]);
+    const smallest = Math.min(width, height, depth);
     const safeRadius = Math.max(
       0.004,
       Math.min(radius, smallest * 0.48),
     );
-    return new RoundedBoxGeometry(
-      size[0],
-      size[1],
-      size[2],
-      2,
-      safeRadius,
-    );
-  }, [size[0], size[1], size[2], radius]);
+    return new RoundedBoxGeometry(width, height, depth, 2, safeRadius);
+  }, [width, height, depth, radius]);
 
   return (
     <mesh

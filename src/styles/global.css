@@ -347,6 +347,7 @@ footer {
   font: 0.68rem/1 "DM Mono", monospace;
   letter-spacing: 0.08em;
   text-align: left;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;

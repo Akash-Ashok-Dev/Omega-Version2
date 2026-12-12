@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App";
 import { AdminPage } from "./components/AdminPage";
+import { EventDashboardPage } from "./components/EventDashboardPage";
 import { TicketPage } from "./components/TicketPage";
 import "./styles/global.css";
 import "./styles/hero.css";
+import "./styles/dashboard.css";
 
 const container = document.getElementById("root");
 
@@ -15,6 +17,7 @@ if (!container) {
 
 const path = window.location.pathname.replace(/\/+$/, "");
 const isAdminRoute = path === "/admin";
+const isDashboardRoute = path === "/dashboard" || path === "/event-dashboard";
 const ticketMatch = path.match(/^\/ticket\/([^/]+)$/);
 const isTicketRoute = path === "/ticket" || Boolean(ticketMatch);
 
@@ -30,6 +33,8 @@ createRoot(container).render(
   <StrictMode>
     {isAdminRoute ? (
       <AdminPage />
+    ) : isDashboardRoute ? (
+      <EventDashboardPage />
     ) : isTicketRoute ? (
       <TicketPage
         token={ticketMatch ? decodeTicketToken(ticketMatch[1]) : ""}

@@ -1,5 +1,6 @@
 import {
   randomBytes,
+  randomInt,
   randomUUID,
   scryptSync,
   timingSafeEqual,
@@ -11,7 +12,8 @@ import cors from "cors";
 import express from "express";
 
 import { db } from "./db.js";
-import { sendTicketEmail } from "./mailer.js";
+import { sendPasswordResetEmail, sendTicketEmail } from "./mailer.js";
+import { PASSWORD_RESET_OTPS } from "./password-reset.js";
 import {
   extractTicketToken,
   eventIdForTitle,
@@ -117,6 +119,9 @@ const MAX_TEAM_MEMBERS = 3;
 const MAX_MEMBERSHIP_ID_LENGTH = 100;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 200;
+const ACCOUNT_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const PASSWORD_RESET_OTP_SET = new Set(PASSWORD_RESET_OTPS);
+const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
 
 const REGISTRATION_SELECT = `
   id, team_name, name, mobile_number, mail, department, college,
@@ -217,6 +222,72 @@ const selectAccounts = db.prepare(`
   ORDER BY created_at DESC, id DESC
 `);
 
+const selectAccountById = db.prepare(`
+  SELECT id, name, email, created_at
+  FROM accounts
+  WHERE id = ?
+`);
+
+const insertAccountSession = db.prepare(`
+  INSERT INTO account_sessions (id, account_id, token, expires_at)
+  VALUES (?, ?, ?, ?)
+`);
+
+const selectAccountBySession = db.prepare(`
+  SELECT a.id, a.name, a.email, a.created_at
+  FROM account_sessions s
+  JOIN accounts a ON a.id = s.account_id
+  WHERE s.token = ? AND datetime(s.expires_at) > datetime('now')
+  LIMIT 1
+`);
+
+const deleteAccountSession = db.prepare(`
+  DELETE FROM account_sessions WHERE token = ?
+`);
+
+const deleteExpiredAccountSessions = db.prepare(`
+  DELETE FROM account_sessions WHERE datetime(expires_at) <= datetime('now')
+`);
+
+const deleteAccountSessionsForAccount = db.prepare(`
+  DELETE FROM account_sessions WHERE account_id = ?
+`);
+
+const updateAccountPassword = db.prepare(`
+  UPDATE accounts SET password_hash = ? WHERE id = ?
+`);
+
+const upsertPasswordResetRequest = db.prepare(`
+  INSERT INTO password_reset_requests (account_id, requested_at, expires_at)
+  VALUES (?, datetime('now'), ?)
+  ON CONFLICT(account_id) DO UPDATE SET
+    requested_at = datetime('now'),
+    expires_at = excluded.expires_at
+`);
+
+const selectActivePasswordReset = db.prepare(`
+  SELECT account_id, expires_at
+  FROM password_reset_requests
+  WHERE account_id = ? AND datetime(expires_at) > datetime('now')
+`);
+
+const deletePasswordResetRequest = db.prepare(`
+  DELETE FROM password_reset_requests WHERE account_id = ?
+`);
+
+const selectAccountRegistrations = db.prepare(`
+  SELECT ${REGISTRATION_SELECT}
+  FROM registrations
+  WHERE user_id = ?
+     OR mail = ? COLLATE NOCASE
+     OR EXISTS (
+       SELECT 1 FROM team_members tm
+       WHERE tm.registration_id = registrations.id
+         AND tm.mail = ? COLLATE NOCASE
+     )
+  ORDER BY created_at DESC, id DESC
+`);
+
 const issueTicket = db.prepare(`
   UPDATE registrations
   SET ticket_token = ?, short_code = ?
@@ -262,6 +333,23 @@ function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");
   return `${salt}:${hash}`;
+}
+
+function createAccountSession(accountId) {
+  deleteExpiredAccountSessions.run();
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + ACCOUNT_SESSION_MS).toISOString();
+  insertAccountSession.run(randomUUID(), accountId, token, expiresAt);
+  return token;
+}
+
+function accountFromRequest(req) {
+  const authorization = req.get("authorization") ?? "";
+  const token = authorization.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
+    : asString(req.get("x-account-token"));
+  if (!token) return null;
+  return selectAccountBySession.get(token) ?? null;
 }
 
 function verifyPassword(password, stored) {
@@ -567,6 +655,18 @@ const signupRateLimit = createRateLimit(
   "Too many sign-up attempts. Please try again later.",
 );
 
+const forgotPasswordRateLimit = createRateLimit(
+  5,
+  15 * 60 * 1000,
+  "Too many password reset requests. Please try again later.",
+);
+
+const resetPasswordRateLimit = createRateLimit(
+  10,
+  15 * 60 * 1000,
+  "Too many password reset attempts. Please try again later.",
+);
+
 const ticketLookupRateLimit = createRateLimit(
   60,
   60 * 1000,
@@ -611,7 +711,12 @@ app.use(
       return callback(null, false);
     },
     methods: ["GET", "POST", "PATCH", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "x-admin-token"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-account-token",
+      "x-admin-token",
+    ],
   }),
 );
 
@@ -675,6 +780,7 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
       email: account.email,
       createdAt: account.created_at,
     },
+    token: createAccountSession(account.id),
   });
 });
 
@@ -705,6 +811,166 @@ app.post("/api/auth/login", accountLoginRateLimit, (req, res) => {
       email: account.email,
       createdAt: account.created_at,
     },
+    token: createAccountSession(account.id),
+  });
+});
+
+app.post(
+  "/api/auth/forgot-password",
+  forgotPasswordRateLimit,
+  async (req, res) => {
+    const email = asString(req.body?.email).toLowerCase();
+
+    if (!EMAIL_RE.test(email) || email.length > 255) {
+      return res.status(400).json({
+        error: "Enter a valid email address.",
+        fields: { email: "Enter a valid email address." },
+      });
+    }
+
+    if (PASSWORD_RESET_OTPS.length === 0) {
+      return res.status(503).json({
+        error: "Password reset is not configured. Please contact the organizers.",
+      });
+    }
+
+    const account = selectAccountCredentials.get(email);
+    if (!account) {
+      return res.status(404).json({ error: "Account does not exist." });
+    }
+
+    const otp = PASSWORD_RESET_OTPS[randomInt(PASSWORD_RESET_OTPS.length)];
+    let emailSent = false;
+
+    try {
+      emailSent = await sendPasswordResetEmail({
+        to: account.email,
+        otp,
+        expiresInMinutes: Math.round(PASSWORD_RESET_TTL_MS / 60_000),
+      });
+    } catch (error) {
+      console.error("Password reset email failed:", error);
+    }
+
+    if (!emailSent) {
+      return res.status(503).json({
+        error:
+          "Could not send the OTP email. Please contact the organizers at omegamec24@gmail.com.",
+      });
+    }
+
+    const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_MS).toISOString();
+    upsertPasswordResetRequest.run(account.id, expiresAt);
+
+    return res.json({
+      message: `We sent a 6-digit OTP to ${account.email}.`,
+      expiresInMinutes: Math.round(PASSWORD_RESET_TTL_MS / 60_000),
+    });
+  },
+);
+
+app.post("/api/auth/reset-password", resetPasswordRateLimit, (req, res) => {
+  const email = asString(req.body?.email).toLowerCase();
+  const otp = asString(req.body?.otp).replace(/\s+/g, "");
+  const password =
+    typeof req.body?.password === "string" ? req.body.password : "";
+  const errors = {};
+
+  if (!EMAIL_RE.test(email) || email.length > 255) {
+    errors.email = "Enter a valid email address.";
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    errors.otp = "Enter the 6-digit OTP from your email.";
+  }
+  if (
+    password.length < MIN_PASSWORD_LENGTH ||
+    password.length > MAX_PASSWORD_LENGTH
+  ) {
+    errors.password = `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`;
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({
+      error: "Please fix the highlighted fields.",
+      fields: errors,
+    });
+  }
+
+  const account = selectAccountCredentials.get(email);
+  if (!account) {
+    return res.status(400).json({ error: "Invalid email or OTP." });
+  }
+
+  const request = selectActivePasswordReset.get(account.id);
+  if (!request || !PASSWORD_RESET_OTP_SET.has(otp)) {
+    return res.status(400).json({
+      error: "Invalid or expired OTP. Request a new OTP and try again.",
+    });
+  }
+
+  try {
+    db.exec("BEGIN");
+    updateAccountPassword.run(hashPassword(password), account.id);
+    deleteAccountSessionsForAccount.run(account.id);
+    deletePasswordResetRequest.run(account.id);
+    db.exec("COMMIT");
+  } catch (error) {
+    try {
+      db.exec("ROLLBACK");
+    } catch (rollbackError) {
+      console.error("Failed to roll back password reset:", rollbackError);
+    }
+    console.error("Failed to reset password:", error);
+    return res.status(500).json({
+      error: "Could not reset your password. Please try again.",
+    });
+  }
+
+  return res.json({ message: "Password updated. Please log in." });
+});
+
+app.post("/api/auth/logout", (req, res) => {
+  const authorization = req.get("authorization") ?? "";
+  const token = authorization.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
+    : asString(req.get("x-account-token"));
+
+  if (token) deleteAccountSession.run(token);
+  return res.status(204).end();
+});
+
+app.get("/api/account/dashboard", (req, res) => {
+  const account = accountFromRequest(req);
+  if (!account) {
+    return res
+      .status(401)
+      .json({ error: "Your session has expired. Please log in again." });
+  }
+
+  const rows = selectAccountRegistrations.all(
+    account.id,
+    account.email,
+    account.email,
+  );
+
+  return res.json({
+    account: {
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      createdAt: account.created_at,
+    },
+    registrations: rows.map((row) => {
+      const registration = toPublicRegistration(row);
+      return {
+        ...registration,
+        ticketAvailable:
+          row.payment_status === "SUCCESS" && Boolean(row.ticket_token),
+        ticketUrl: row.ticket_token
+          ? ticketUrlFor(req, row.ticket_token)
+          : "",
+      };
+    }),
   });
 });
 
@@ -774,6 +1040,8 @@ app.post("/api/register", registerRateLimit, (req, res) => {
 
   const id = randomUUID();
   const eventId = eventIdForTitle(data.eventTitle);
+  const account = accountFromRequest(req);
+  const userId = account?.id ?? data.mail;
 
   try {
     db.exec("BEGIN");
@@ -791,7 +1059,7 @@ app.post("/api/register", registerRateLimit, (req, res) => {
       null,
       null,
       eventId,
-      data.mail,
+      userId,
     );
     for (const member of data.members) {
       insertTeamMember.run(

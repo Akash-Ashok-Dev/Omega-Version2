@@ -82,16 +82,14 @@ export function TopBar() {
                   >
                     Profile
                   </button>
-                  <button
+                  <a
                     className="account-menu__item"
-                    type="button"
+                    href="/dashboard"
                     role="menuitem"
-                    disabled
-                    title="Event dashboard will be available soon."
+                    onClick={() => setMenuOpen(false)}
                   >
                     Event dashboard
-                    <span className="account-menu__badge">SOON</span>
-                  </button>
+                  </a>
                   <button
                     className="account-menu__item"
                     type="button"
