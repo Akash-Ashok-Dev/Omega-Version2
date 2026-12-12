@@ -200,30 +200,32 @@ const updateTransactionId = db.prepare(`
 `);
 
 const insertAccount = db.prepare(`
-  INSERT INTO accounts (id, name, email, password_hash)
-  VALUES (?, ?, ?, ?)
+  INSERT INTO accounts (
+    id, name, email, mobile_number, department, college, password_hash
+  ) VALUES (?, ?, ?, ?, ?, ?, ?)
 `);
 
 const selectAccountByEmail = db.prepare(`
-  SELECT id, name, email, created_at
+  SELECT id, name, email, mobile_number, department, college, created_at
   FROM accounts
   WHERE email = ?
 `);
 
 const selectAccountCredentials = db.prepare(`
-  SELECT id, name, email, password_hash, created_at
+  SELECT id, name, email, mobile_number, department, college, password_hash,
+    created_at
   FROM accounts
   WHERE email = ?
 `);
 
 const selectAccounts = db.prepare(`
-  SELECT id, name, email, created_at
+  SELECT id, name, email, mobile_number, department, college, created_at
   FROM accounts
   ORDER BY created_at DESC, id DESC
 `);
 
 const selectAccountById = db.prepare(`
-  SELECT id, name, email, created_at
+  SELECT id, name, email, mobile_number, department, college, created_at
   FROM accounts
   WHERE id = ?
 `);
@@ -234,7 +236,8 @@ const insertAccountSession = db.prepare(`
 `);
 
 const selectAccountBySession = db.prepare(`
-  SELECT a.id, a.name, a.email, a.created_at
+  SELECT a.id, a.name, a.email, a.mobile_number, a.department, a.college,
+    a.created_at
   FROM account_sessions s
   JOIN accounts a ON a.id = s.account_id
   WHERE s.token = ? AND datetime(s.expires_at) > datetime('now')
@@ -278,13 +281,17 @@ const deletePasswordResetRequest = db.prepare(`
 const selectAccountRegistrations = db.prepare(`
   SELECT ${REGISTRATION_SELECT}
   FROM registrations
-  WHERE user_id = ?
-     OR mail = ? COLLATE NOCASE
-     OR EXISTS (
-       SELECT 1 FROM team_members tm
-       WHERE tm.registration_id = registrations.id
-         AND tm.mail = ? COLLATE NOCASE
-     )
+  WHERE (
+    user_id = ?
+    OR mail = ? COLLATE NOCASE
+    OR EXISTS (
+      SELECT 1 FROM team_members tm
+      WHERE tm.registration_id = registrations.id
+        AND tm.mail = ? COLLATE NOCASE
+    )
+  )
+  AND transaction_id IS NOT NULL
+  AND transaction_id <> ''
   ORDER BY created_at DESC, id DESC
 `);
 
@@ -350,6 +357,18 @@ function accountFromRequest(req) {
     : asString(req.get("x-account-token"));
   if (!token) return null;
   return selectAccountBySession.get(token) ?? null;
+}
+
+function toPublicAccount(account) {
+  return {
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    mobileNumber: account.mobile_number ?? "",
+    department: account.department ?? "",
+    college: account.college ?? "",
+    createdAt: account.created_at,
+  };
 }
 
 function verifyPassword(password, stored) {
@@ -727,6 +746,9 @@ app.get("/api/health", (_req, res) => {
 app.post("/api/auth/signup", signupRateLimit, (req, res) => {
   const name = asString(req.body?.name);
   const email = asString(req.body?.email).toLowerCase();
+  const mobileNumber = asString(req.body?.mobileNumber);
+  const department = asString(req.body?.department);
+  const college = asString(req.body?.college);
   const password =
     typeof req.body?.password === "string" ? req.body.password : "";
 
@@ -736,6 +758,15 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
   }
   if (!EMAIL_RE.test(email) || email.length > 255) {
     errors.email = "Enter a valid email address.";
+  }
+  if (!MOBILE_RE.test(mobileNumber)) {
+    errors.mobileNumber = "Mobile number must be exactly 10 digits.";
+  }
+  if (!department || department.length > 255) {
+    errors.department = "Department is required (max 255 characters).";
+  }
+  if (!college || college.length > 255) {
+    errors.college = "College is required (max 255 characters).";
   }
   if (
     password.length < MIN_PASSWORD_LENGTH ||
@@ -759,7 +790,15 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
 
   const id = randomUUID();
   try {
-    insertAccount.run(id, name, email, hashPassword(password));
+    insertAccount.run(
+      id,
+      name,
+      email,
+      mobileNumber,
+      department,
+      college,
+      hashPassword(password),
+    );
   } catch (error) {
     if (String(error?.message ?? "").includes("UNIQUE")) {
       return res
@@ -774,12 +813,7 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
 
   const account = selectAccountByEmail.get(email);
   return res.status(201).json({
-    account: {
-      id: account.id,
-      name: account.name,
-      email: account.email,
-      createdAt: account.created_at,
-    },
+    account: toPublicAccount(account),
     token: createAccountSession(account.id),
   });
 });
@@ -805,12 +839,7 @@ app.post("/api/auth/login", accountLoginRateLimit, (req, res) => {
   }
 
   return res.json({
-    account: {
-      id: account.id,
-      name: account.name,
-      email: account.email,
-      createdAt: account.created_at,
-    },
+    account: toPublicAccount(account),
     token: createAccountSession(account.id),
   });
 });
@@ -954,12 +983,7 @@ app.get("/api/account/dashboard", (req, res) => {
   );
 
   return res.json({
-    account: {
-      id: account.id,
-      name: account.name,
-      email: account.email,
-      createdAt: account.created_at,
-    },
+    account: toPublicAccount(account),
     registrations: rows.map((row) => {
       const registration = toPublicRegistration(row);
       return {
@@ -980,12 +1004,7 @@ app.get("/api/admin/accounts", (req, res) => {
   }
 
   return res.json({
-    accounts: selectAccounts.all().map((account) => ({
-      id: account.id,
-      name: account.name,
-      email: account.email,
-      createdAt: account.created_at,
-    })),
+    accounts: selectAccounts.all().map(toPublicAccount),
   });
 });
 

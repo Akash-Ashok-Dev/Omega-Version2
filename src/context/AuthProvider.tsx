@@ -40,6 +40,13 @@ function readStoredSession(): AuthSession | null {
           id: account.id,
           name: account.name,
           email: account.email,
+          mobileNumber:
+            typeof account.mobileNumber === "string"
+              ? account.mobileNumber
+              : "",
+          department:
+            typeof account.department === "string" ? account.department : "",
+          college: typeof account.college === "string" ? account.college : "",
           createdAt:
             typeof account.createdAt === "string"
               ? account.createdAt

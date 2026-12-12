@@ -1,3 +1,8 @@
+.topbar--dashboard {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+
 .dashboard-page {
   min-height: calc(100vh - 88px);
   padding: 46px 34px 90px;
@@ -259,7 +264,12 @@
 }
 
 @media (max-width: 640px) {
-  .dashboard-page {
+  .topbar--dashboard {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+
+.dashboard-page {
     padding: 30px 18px 64px;
   }
 

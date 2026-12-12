@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { apiUrl } from "@/lib/api";
-import { useAuth } from "@/context/auth";
+import { useAuth, type AuthAccount } from "@/context/auth";
 
 type RegistrationModalProps = {
   eventTitle: string;
@@ -55,6 +55,17 @@ const EMPTY_MEMBER: MemberInput = {
 };
 const TRANSACTION_ID_RE = /^[A-Za-z0-9._/-]{4,100}$/;
 
+function memberFromAccount(account: AuthAccount | null): MemberInput {
+  return {
+    ...EMPTY_MEMBER,
+    name: account?.name ?? "",
+    mobileNumber: account?.mobileNumber ?? "",
+    mail: account?.email ?? "",
+    department: account?.department ?? "",
+    college: account?.college ?? "",
+  };
+}
+
 function memberHasContent(member: MemberInput) {
   return Boolean(
     member.name.trim() ||
@@ -81,9 +92,11 @@ export function RegistrationModal({
   const [result, setResult] = useState<RegistrationResponse | null>(null);
   const [teamName, setTeamName] = useState("");
   const [transactionId, setTransactionId] = useState("");
-  const [members, setMembers] = useState<MemberInput[]>(() =>
-    Array.from({ length: TEAM_SIZE }, () => ({ ...EMPTY_MEMBER })),
-  );
+  const [members, setMembers] = useState<MemberInput[]>(() => [
+    memberFromAccount(account),
+    ...Array.from({ length: TEAM_SIZE - 1 }, () => ({ ...EMPTY_MEMBER })),
+  ]);
+  const appliedAccountId = useRef<string | null>(account?.id ?? null);
 
   const isSaving = phase === "saving";
   const isSubmitting = phase === "submitting" || isSaving;
@@ -99,6 +112,20 @@ export function RegistrationModal({
   const hasMembershipId =
     !membershipField ||
     members.some((member) => member[membershipField].trim());
+
+  useEffect(() => {
+    if (!account) {
+      appliedAccountId.current = null;
+      return;
+    }
+    if (appliedAccountId.current === account.id) return;
+
+    appliedAccountId.current = account.id;
+    setMembers((current) => [
+      memberFromAccount(account),
+      ...current.slice(1),
+    ]);
+  }, [account]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -567,14 +594,12 @@ export function RegistrationModal({
                           Mail
                           <input
                             type="email"
-                            pattern="[a-zA-Z0-9._%+-]+@gmail\.com"
                             maxLength={255}
                             value={member.mail}
                             onChange={(event) =>
                               updateMember(index, "mail", event.target.value)
                             }
                             required={isRequired}
-                            title="Use a Gmail address ending in @gmail.com"
                             autoComplete={isLeader ? "email" : "off"}
                             disabled={fieldsDisabled}
                           />

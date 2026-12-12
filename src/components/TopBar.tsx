@@ -5,7 +5,11 @@ import { AutobotDevice } from "@/components/AutobotDevice";
 import { ProfileModal } from "@/components/ProfileModal";
 import { useAuth } from "@/context/auth";
 
-export function TopBar() {
+type TopBarProps = {
+  showBrand?: boolean;
+};
+
+export function TopBar({ showBrand = true }: TopBarProps = {}) {
   const { account, openAuth, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -46,11 +50,13 @@ export function TopBar() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="topbar__left">
-          <div className="status">{HERO.status}</div>
-          <AutobotDevice />
-        </div>
+      <header className={`topbar${showBrand ? "" : " topbar--dashboard"}`}>
+        {showBrand && (
+          <div className="topbar__left">
+            <div className="status">{HERO.status}</div>
+            <AutobotDevice />
+          </div>
+        )}
         <div className="topbar__dates">{HERO.dates}</div>
         <div className="topbar__actions">
           {account ? (

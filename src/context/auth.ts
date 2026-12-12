@@ -4,6 +4,9 @@ export type AuthAccount = {
   id: string;
   name: string;
   email: string;
+  mobileNumber: string;
+  department: string;
+  college: string;
   createdAt?: string;
 };
 

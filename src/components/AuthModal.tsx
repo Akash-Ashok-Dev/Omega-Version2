@@ -18,6 +18,9 @@ export function AuthModal() {
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [department, setDepartment] = useState("");
+  const [college, setCollege] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -127,6 +130,9 @@ export function AuthModal() {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
+          mobileNumber: mobileNumber.trim(),
+          department: department.trim(),
+          college: college.trim(),
           password,
         }),
       });
@@ -390,6 +396,47 @@ export function AuthModal() {
                   onChange={(event) => setEmail(event.target.value)}
                   maxLength={255}
                   autoComplete="email"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+              <label>
+                Mobile number
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={mobileNumber}
+                  onChange={(event) =>
+                    setMobileNumber(
+                      event.target.value.replace(/\D/g, "").slice(0, 10),
+                    )
+                  }
+                  pattern="[0-9]{10}"
+                  maxLength={10}
+                  autoComplete="tel"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+              <label>
+                Department
+                <input
+                  type="text"
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                  maxLength={255}
+                  required
+                  disabled={submitting}
+                />
+              </label>
+              <label>
+                College
+                <input
+                  type="text"
+                  value={college}
+                  onChange={(event) => setCollege(event.target.value)}
+                  maxLength={255}
+                  autoComplete="organization"
                   required
                   disabled={submitting}
                 />

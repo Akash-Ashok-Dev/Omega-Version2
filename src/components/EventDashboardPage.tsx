@@ -95,7 +95,7 @@ function DashboardContent() {
 
   return (
     <>
-      <TopBar />
+      <TopBar showBrand={false} />
 
       <main className="dashboard-page">
         <div className="dashboard-shell">
@@ -157,17 +157,18 @@ function DashboardContent() {
             </section>
           ) : registrations.length === 0 ? (
             <section className="dashboard-empty">
-              <p className="eyebrow">NO REGISTRATION FOUND</p>
+              <p className="eyebrow">DASHBOARD LOCKED</p>
               <h2>Event dashboard available after registration.</h2>
               <p>
-                Register for Line Follower or Maze Solver to unlock your
-                event-specific rulebook, verification status, and ticket.
+                Complete the full registration process, including transaction
+                ID submission, to unlock your event-specific rulebook,
+                verification status, and ticket.
               </p>
               <a
                 className="button button--register dashboard-cta"
                 href="/#passes"
               >
-                CHOOSE YOUR PASS <strong aria-hidden="true">↗</strong>
+                COMPLETE REGISTRATION <strong aria-hidden="true">↗</strong>
               </a>
             </section>
           ) : (

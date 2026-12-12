@@ -68,6 +68,9 @@ db.exec(`
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
+    mobile_number TEXT NOT NULL DEFAULT '',
+    department TEXT NOT NULL DEFAULT '',
+    college TEXT NOT NULL DEFAULT '',
     password_hash TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -106,6 +109,20 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS team_members_registration_idx
     ON team_members (registration_id);
 `);
+
+const accountColumns = new Set(
+  db.prepare("PRAGMA table_info(accounts)").all().map((column) => column.name),
+);
+
+function addAccountColumn(name) {
+  if (accountColumns.has(name)) return;
+  db.exec(`ALTER TABLE accounts ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`);
+  accountColumns.add(name);
+}
+
+addAccountColumn("mobile_number");
+addAccountColumn("department");
+addAccountColumn("college");
 
 const registrationColumns = db.prepare("PRAGMA table_info(registrations)").all();
 if (!registrationColumns.some((column) => column.name === "event_title")) {
