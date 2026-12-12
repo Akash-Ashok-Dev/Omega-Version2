@@ -2328,7 +2328,8 @@ section {
   text-transform: none;
 }
 
-.registration-form input {
+.registration-form input,
+.registration-form select {
   width: 100%;
   min-height: 44px;
   padding: 11px 12px;
@@ -2340,7 +2341,13 @@ section {
   font: 0.85rem/1.2 "Space Grotesk", sans-serif;
 }
 
-.registration-form input:focus {
+.registration-form select option {
+  background: #0b0b0b;
+  color: var(--text);
+}
+
+.registration-form input:focus,
+.registration-form select:focus {
   border-color: var(--lime);
   box-shadow: 0 0 0 2px rgba(255, 212, 0, 0.18);
 }
@@ -3888,9 +3895,14 @@ a.win__desk-row:hover b {
 
 .admin-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 14px;
   margin: 24px 0;
+}
+
+.admin-stats__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
 }
 
 .admin-stat {

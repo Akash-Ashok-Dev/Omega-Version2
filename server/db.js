@@ -59,6 +59,8 @@ db.exec(`
     college TEXT NOT NULL DEFAULT '',
     ras_id TEXT NOT NULL DEFAULT '',
     ieee_id TEXT NOT NULL DEFAULT '',
+    food_preference TEXT NOT NULL DEFAULT '',
+    fasting TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (registration_id) REFERENCES registrations(id) ON DELETE CASCADE,
     UNIQUE (registration_id, position)
@@ -156,6 +158,14 @@ if (!teamMemberColumns.some((column) => column.name === "ras_id")) {
 }
 if (!teamMemberColumns.some((column) => column.name === "ieee_id")) {
   db.exec("ALTER TABLE team_members ADD COLUMN ieee_id TEXT NOT NULL DEFAULT ''");
+}
+if (!teamMemberColumns.some((column) => column.name === "food_preference")) {
+  db.exec(
+    "ALTER TABLE team_members ADD COLUMN food_preference TEXT NOT NULL DEFAULT ''",
+  );
+}
+if (!teamMemberColumns.some((column) => column.name === "fasting")) {
+  db.exec("ALTER TABLE team_members ADD COLUMN fasting TEXT NOT NULL DEFAULT ''");
 }
 
 db.exec(`

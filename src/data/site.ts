@@ -268,7 +268,7 @@ export const TEAM: readonly TeamMember[] = [
   {
     name: "Ethan",
     role: "Event Lead",
-    email: "ethan@gmail.com",
+    email: "ethangeovincent@gmail.com",
     phone: "+91 85470 95950",
   },
   {

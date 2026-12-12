@@ -134,6 +134,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_RE = /^\d{10}$/;
 const AMBASSADOR_RE = /^\d{6}$/;
 const TRANSACTION_ID_RE = /^[A-Za-z0-9._/-]{4,100}$/;
+const FOOD_PREFERENCES = new Set(["veg", "non-veg"]);
+const FASTING_OPTIONS = new Set(["yes", "no"]);
 
 const insertRegistration = db.prepare(`
   INSERT INTO registrations (
@@ -146,8 +148,8 @@ const insertRegistration = db.prepare(`
 const insertTeamMember = db.prepare(`
   INSERT INTO team_members (
     id, registration_id, position, name, mobile_number, mail, department,
-    college, ras_id, ieee_id
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    college, ras_id, ieee_id, food_preference, fasting
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const selectRegistration = db.prepare(`
@@ -185,7 +187,7 @@ const ticketExists = db.prepare(`
 
 const selectTeamMembers = db.prepare(`
   SELECT id, registration_id, position, name, mobile_number, mail, department,
-    college, ras_id, ieee_id
+    college, ras_id, ieee_id, food_preference, fasting
   FROM team_members
   WHERE registration_id = ?
   ORDER BY position
@@ -307,6 +309,14 @@ const countByStatus = db.prepare(`
   GROUP BY payment_status
 `);
 
+const countDietarySummary = db.prepare(`
+  SELECT
+    COALESCE(SUM(CASE WHEN lower(food_preference) = 'veg' THEN 1 ELSE 0 END), 0) AS veg,
+    COALESCE(SUM(CASE WHEN lower(food_preference) = 'non-veg' THEN 1 ELSE 0 END), 0) AS nonVeg,
+    COALESCE(SUM(CASE WHEN lower(fasting) = 'yes' THEN 1 ELSE 0 END), 0) AS fasting
+  FROM team_members
+`);
+
 const countRegistrationsToday = db.prepare(`
   SELECT COUNT(*) AS count
   FROM registrations
@@ -396,6 +406,8 @@ function toPublicMember(member) {
     college: member.college,
     rasId: member.ras_id ?? "",
     ieeeId: member.ieee_id ?? "",
+    foodPreference: member.food_preference ?? "",
+    fasting: member.fasting ?? "",
   };
 }
 
@@ -474,6 +486,8 @@ function normalizeMember(value) {
     college: asString(value?.college),
     rasId: asString(value?.rasId),
     ieeeId: asString(value?.ieeeId),
+    foodPreference: asString(value?.foodPreference).toLowerCase(),
+    fasting: asString(value?.fasting).toLowerCase(),
   };
 }
 
@@ -499,6 +513,14 @@ function validateMember(member, index, errors) {
   if (!member.college || member.college.length > 255) {
     errors[`${prefix}.college`] =
       `Team member ${index + 1} college is required (max 255 characters).`;
+  }
+  if (!FOOD_PREFERENCES.has(member.foodPreference)) {
+    errors[`${prefix}.foodPreference`] =
+      `Team member ${index + 1} must select a food preference.`;
+  }
+  if (!FASTING_OPTIONS.has(member.fasting)) {
+    errors[`${prefix}.fasting`] =
+      `Team member ${index + 1} must indicate whether they are fasting.`;
   }
   if (member.rasId.length > MAX_MEMBERSHIP_ID_LENGTH) {
     errors[`${prefix}.rasId`] =
@@ -547,7 +569,9 @@ function validateRegistration(body) {
           member.department ||
           member.college ||
           member.rasId ||
-          member.ieeeId,
+          member.ieeeId ||
+          member.foodPreference ||
+          member.fasting,
       );
 
       if (index === 0 && !provided) {
@@ -1091,6 +1115,8 @@ app.post("/api/register", registerRateLimit, (req, res) => {
         member.college,
         member.rasId,
         member.ieeeId,
+        member.foodPreference,
+        member.fasting,
       );
     }
     db.exec("COMMIT");
@@ -1399,7 +1425,7 @@ app.get("/api/registrations", (req, res) => {
     ? db
         .prepare(
           `SELECT id, registration_id, position, name, mobile_number, mail,
-                  department, college, ras_id, ieee_id
+                  department, college, ras_id, ieee_id, food_preference, fasting
            FROM team_members
            WHERE registration_id IN (${rows.map(() => "?").join(", ")})
            ORDER BY registration_id, position`,
@@ -1420,6 +1446,7 @@ app.get("/api/registrations", (req, res) => {
   }
 
   const checkInCounts = countCheckInAll.get();
+  const dietaryCounts = countDietarySummary.get();
 
   return res.json({
     registrations: rows.map((row) =>
@@ -1430,6 +1457,11 @@ app.get("/api/registrations", (req, res) => {
     checkIn: {
       total: Number(checkInCounts?.total ?? 0),
       checkedIn: Number(checkInCounts?.checkedIn ?? 0),
+    },
+    dietarySummary: {
+      veg: Number(dietaryCounts?.veg ?? 0),
+      nonVeg: Number(dietaryCounts?.nonVeg ?? 0),
+      fasting: Number(dietaryCounts?.fasting ?? 0),
     },
     filters: { status: status || null, search: search || null, limit },
   });

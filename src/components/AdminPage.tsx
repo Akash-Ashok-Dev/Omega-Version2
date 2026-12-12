@@ -26,6 +26,8 @@ type TeamMember = {
   college: string;
   rasId: string;
   ieeeId: string;
+  foodPreference: string;
+  fasting: string;
 };
 
 type Registration = {
@@ -71,11 +73,18 @@ type CheckInSummary = {
   checkedIn: number;
 };
 
+type DietarySummary = {
+  veg: number;
+  nonVeg: number;
+  fasting: number;
+};
+
 type ListResponse = {
   registrations: Registration[];
   count: number;
   summary: Summary;
   checkIn?: CheckInSummary;
+  dietarySummary?: DietarySummary;
 };
 
 const TOKEN_KEY = "omega-admin-token";
@@ -84,6 +93,7 @@ type StatusFilter = (typeof STATUSES)[number];
 
 const EMPTY_SUMMARY: Summary = { PENDING: 0, SUCCESS: 0, FAILED: 0 };
 const EMPTY_CHECK_IN: CheckInSummary = { total: 0, checkedIn: 0 };
+const EMPTY_DIETARY_SUMMARY: DietarySummary = { veg: 0, nonVeg: 0, fasting: 0 };
 
 const PASS_ORDER = EVENTS.flatMap((event) =>
   PASSES_TYPE.map((pass) => ({
@@ -113,6 +123,8 @@ function teamMembersOf(record: Registration): TeamMember[] {
       college: record.college,
       rasId: "",
       ieeeId: "",
+      foodPreference: "",
+      fasting: "",
     },
   ];
 }
@@ -328,6 +340,10 @@ function StatusGroup({
                                     {member.ieeeId
                                       ? ` · IEEE ${member.ieeeId}`
                                       : ""}
+                                    {" · FOOD "}
+                                    {member.foodPreference || "—"}
+                                    {" · FASTING "}
+                                    {member.fasting || "—"}
                                   </span>
                                 </li>
                               ))}
@@ -502,6 +518,9 @@ export function AdminPage() {
   const [summary, setSummary] = useState<Summary>(EMPTY_SUMMARY);
   const [checkInSummary, setCheckInSummary] =
     useState<CheckInSummary>(EMPTY_CHECK_IN);
+  const [dietarySummary, setDietarySummary] = useState<DietarySummary>(
+    EMPTY_DIETARY_SUMMARY,
+  );
   const [view, setView] = useState<"registrations" | "scanner" | "accounts">(
     "registrations",
   );
@@ -559,6 +578,7 @@ export function AdminPage() {
       setRecords(data.registrations ?? []);
       setSummary(data.summary ?? EMPTY_SUMMARY);
       setCheckInSummary(data.checkIn ?? EMPTY_CHECK_IN);
+      setDietarySummary(data.dietarySummary ?? EMPTY_DIETARY_SUMMARY);
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -656,6 +676,7 @@ export function AdminPage() {
     setRecords([]);
     setSummary(EMPTY_SUMMARY);
     setCheckInSummary(EMPTY_CHECK_IN);
+    setDietarySummary(EMPTY_DIETARY_SUMMARY);
     setAccounts([]);
     setView("registrations");
     setError("");
@@ -953,29 +974,56 @@ export function AdminPage() {
           </>
         ) : (
           <>
-            <section className="admin-stats" aria-label="Registration totals">
-              <article className="admin-stat">
-                <small>TOTAL</small>
-                <strong>{total}</strong>
-              </article>
-              <article className="admin-stat">
-                <small>PENDING</small>
-                <strong>{summary.PENDING}</strong>
-              </article>
-              <article className="admin-stat">
-                <small>SUCCESS</small>
-                <strong>{summary.SUCCESS}</strong>
-              </article>
-              <article className="admin-stat">
-                <small>FAILED</small>
-                <strong>{summary.FAILED}</strong>
-              </article>
-              <article className="admin-stat">
-                <small>CHECKED IN</small>
-                <strong>
-                  {checkInSummary.checkedIn} / {checkInSummary.total}
-                </strong>
-              </article>
+            <section
+              className="admin-stats"
+              aria-label="Registration and dietary totals"
+            >
+              <div
+                className="admin-stats__row"
+                role="group"
+                aria-label="Registration totals"
+              >
+                <article className="admin-stat">
+                  <small>TOTAL</small>
+                  <strong>{total}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>PENDING</small>
+                  <strong>{summary.PENDING}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>SUCCESS</small>
+                  <strong>{summary.SUCCESS}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>FAILED</small>
+                  <strong>{summary.FAILED}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>CHECKED IN</small>
+                  <strong>
+                    {checkInSummary.checkedIn} / {checkInSummary.total}
+                  </strong>
+                </article>
+              </div>
+              <div
+                className="admin-stats__row"
+                role="group"
+                aria-label="Dietary totals"
+              >
+                <article className="admin-stat">
+                  <small>VEG MEMBERS</small>
+                  <strong>{dietarySummary.veg}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>NON-VEG MEMBERS</small>
+                  <strong>{dietarySummary.nonVeg}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>FASTING MEMBERS</small>
+                  <strong>{dietarySummary.fasting}</strong>
+                </article>
+              </div>
             </section>
 
             <div className="admin-toolbar">
