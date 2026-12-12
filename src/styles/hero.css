@@ -474,6 +474,7 @@ main {
 
   .hero-controls {
     margin-top: 0;
+    transform: translateY(200px);
   }
 
   .hero-countdown .countdown {
