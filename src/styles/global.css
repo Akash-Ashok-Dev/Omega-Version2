@@ -1460,7 +1460,11 @@ section {
   border: 1px solid rgba(255, 224, 102, 0.48);
   clip-path: polygon(0 13px, 13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px));
   box-shadow: 0 0 24px rgba(255, 212, 0, 0.2), inset 0 0 32px rgba(196, 168, 0, 0.12);
-  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    filter 0.3s ease;
 }
 
 .pass::after {
@@ -1485,10 +1489,13 @@ section {
     radial-gradient(circle at 0 50%, transparent 0 10px, #242000 10.5px 13px, transparent 13.5px) 0 0 / 24px 24px repeat-x;
 }
 
-.pass:hover {
-  transform: translateY(-8px) scale(1.015);
-  border-color: #ffe066;
-  box-shadow: 0 0 34px rgba(255, 212, 0, 0.48), inset 0 0 40px rgba(196, 168, 0, 0.22);
+.pass.reveal:hover,
+.pass.reveal:focus-within {
+  z-index: 2;
+  transform: translateY(-8px) scale(1.045);
+  filter: brightness(1.16) saturate(1.1);
+  border-color: #fff1a8;
+  box-shadow: 0 14px 40px rgba(255, 212, 0, 0.42), inset 0 0 48px rgba(255, 214, 36, 0.28);
 }
 
 .pass__topline {
@@ -2422,7 +2429,8 @@ section {
   }
 
   .button:hover,
-  .pass:hover {
+  .pass.reveal:hover,
+  .pass.reveal:focus-within {
     transform: none;
   }
 
