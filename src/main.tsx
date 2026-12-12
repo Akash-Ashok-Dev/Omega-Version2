@@ -5,6 +5,7 @@ import App from "./App";
 import { AdminPage } from "./components/AdminPage";
 import { TicketPage } from "./components/TicketPage";
 import "./styles/global.css";
+import "./styles/hero.css";
 
 const container = document.getElementById("root");
 

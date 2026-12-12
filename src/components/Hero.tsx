@@ -1,23 +1,213 @@
-import { HERO, HERO_IMAGE } from "@/data/site";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+
 import { EventCountdown } from "@/components/EventCountdown";
+import { HERO, HERO_IMAGE } from "@/data/site";
+
+const TransformerStage = lazy(() => import("@/components/hero/TransformerStage"));
+
+function canUseWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+    );
+  } catch {
+    return false;
+  }
+}
+
+const HERO_FORM_LABELS = [
+  { until: 0.12, label: "BIPEDAL MODE" },
+  { until: 0.62, label: "TRANSFORMING" },
+  { until: 1.01, label: "VEHICLE MODE" },
+] as const;
 
 export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const progressRef = useRef(0);
+  const percentRef = useRef<HTMLSpanElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  const formRef = useRef<HTMLSpanElement>(null);
+
+  const [webgl, setWebgl] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    setWebgl(canUseWebGL());
+    setReducedMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const debugValue = params.get("p");
+    if (debugValue !== null) {
+      const debug = Number(debugValue);
+      if (Number.isFinite(debug)) {
+        const value = Math.min(1, Math.max(0, debug));
+        progressRef.current = value;
+        section.style.setProperty("--p", value.toFixed(4));
+        if (percentRef.current) {
+          percentRef.current.textContent = `${Math.round(value * 100)
+            .toString()
+            .padStart(3, "0")}%`;
+        }
+        if (barRef.current) {
+          barRef.current.style.transform = `scaleX(${value})`;
+        }
+        if (formRef.current) {
+          const next = HERO_FORM_LABELS.find((item) => value < item.until);
+          formRef.current.textContent = next?.label ?? "VEHICLE MODE";
+        }
+        return;
+      }
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      section.style.setProperty("--p", "0");
+      progressRef.current = 0;
+      return;
+    }
+
+    let target = 0;
+    let current = 0;
+    let frame = 0;
+    let running = false;
+
+    const tick = () => {
+      const distance = target - current;
+      current += distance * 0.13;
+      if (Math.abs(distance) < 0.0004) current = target;
+
+      progressRef.current = current;
+      section.style.setProperty("--p", current.toFixed(4));
+      if (percentRef.current) {
+        percentRef.current.textContent = `${Math.round(current * 100)
+          .toString()
+          .padStart(3, "0")}%`;
+      }
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${current})`;
+      }
+      if (formRef.current) {
+        const next = HERO_FORM_LABELS.find((item) => current < item.until);
+        const label = next?.label ?? "VEHICLE MODE";
+        if (formRef.current.textContent !== label) {
+          formRef.current.textContent = label;
+        }
+      }
+
+      if (Math.abs(target - current) > 0.0004) {
+        frame = window.requestAnimationFrame(tick);
+      } else {
+        running = false;
+      }
+    };
+
+    const measure = () => {
+      const rect = section.getBoundingClientRect();
+      const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
+      target = Math.min(1, Math.max(0, -rect.top / scrollable));
+      if (!running) {
+        running = true;
+        frame = window.requestAnimationFrame(tick);
+      }
+    };
+
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+
+    return () => {
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="home"
-      className="hero"
-      style={{ backgroundImage: `url("${HERO_IMAGE}")` }}
+      className={[
+        "hero-sequence",
+        reducedMotion ? "hero-sequence--static" : "",
+        webgl ? "hero-sequence--webgl" : "hero-sequence--poster",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <div className="hero-bottom">
-        <p>{HERO.blurb}</p>
-        <EventCountdown />
-        <div className="hero-actions">
-          <h1>
+      <div className="hero-pin">
+        <div className="hero-backdrop" aria-hidden="true">
+          <span className="hero-halftone" />
+          <span className="hero-floor" />
+          <span className="hero-glow" />
+        </div>
+
+        <div className="hero-copy">
+          <p className="eyebrow hero-eyebrow">{HERO.eyebrow}</p>
+
+          <h1 className="hero-title">
             {HERO.title} <span>{HERO.titleAccent}</span>
           </h1>
-          <a className="button button--register" href="#rules">
-            HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
-          </a>
+
+          <p className="hero-blurb">{HERO.blurb}</p>
+
+          <div className="hero-controls">
+            <div className="hero-countdown">
+              <EventCountdown />
+            </div>
+            <a className="button button--register hero-join" href="#rules">
+              HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
+            </a>
+          </div>
+
+          <p className="hero-scroll">
+            <span className="hero-scroll__line" aria-hidden="true" />
+            SCROLL TO TRANSFORM
+          </p>
+        </div>
+
+        <div
+          className={`hero-stage${ready ? " is-ready" : ""}`}
+          aria-hidden="true"
+        >
+          <div
+            className="hero-poster"
+            style={{ backgroundImage: `url("${HERO_IMAGE}")` }}
+          />
+          {webgl ? (
+            <Suspense fallback={null}>
+              <TransformerStage
+                progressRef={progressRef}
+                onReady={() => setReady(true)}
+              />
+            </Suspense>
+          ) : null}
+
+          <div className="hero-hud">
+            <div className="hero-hud__row">
+              <span className="hero-hud__tag">UNIT / B-127</span>
+              <span ref={formRef} className="hero-hud__mode">
+                BIPEDAL MODE
+              </span>
+            </div>
+            <div className="hero-hud__bar">
+              <span ref={barRef} className="hero-hud__fill" />
+            </div>
+            <div className="hero-hud__row">
+              <span>AUTOBOT ARCHIVE</span>
+              <span ref={percentRef} className="hero-hud__percent">
+                000%
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
