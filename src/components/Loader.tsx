@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const MAZE_DURATION_MS = 3500;
 const LOGO_HOLD_MS = 1000;
@@ -8,7 +8,6 @@ type LoaderPhase = "solving" | "logo" | "exiting" | "gone";
 
 export function Loader() {
   const [phase, setPhase] = useState<LoaderPhase>("solving");
-  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const showLogo = window.setTimeout(
@@ -30,43 +29,6 @@ export function Loader() {
       window.clearTimeout(done);
     };
   }, []);
-
-  useEffect(() => {
-    if (phase !== "gone") return;
-
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    audio.volume = 0.15;
-
-    const handleInteraction = () => {
-      window.removeEventListener("pointerdown", handleInteraction);
-      window.removeEventListener("keydown", handleInteraction);
-      playAudio();
-    };
-
-    const playAudio = () => {
-      void audio.play().catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "NotAllowedError") {
-          window.addEventListener("pointerdown", handleInteraction, {
-            once: true,
-          });
-          window.addEventListener("keydown", handleInteraction, { once: true });
-          return;
-        }
-
-        console.error("Background audio playback failed.", error);
-      });
-    };
-
-    playAudio();
-
-    return () => {
-      window.removeEventListener("pointerdown", handleInteraction);
-      window.removeEventListener("keydown", handleInteraction);
-      audio.pause();
-    };
-  }, [phase]);
 
   return (
     <div className={`loader loader--${phase}`} aria-hidden="true">
@@ -123,14 +85,6 @@ export function Loader() {
           <p className="loader__caption">NAVIGATING THE MAZE</p>
         ) : null}
       </div>
-      <audio
-        ref={audioRef}
-        src="/Transformers%20Ending%20-%20Linkin%20Park1.webm"
-        preload="auto"
-        // loop
-        aria-hidden="true"
-        hidden
-      />
     </div>
   );
 }
