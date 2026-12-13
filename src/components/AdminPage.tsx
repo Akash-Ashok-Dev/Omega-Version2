@@ -24,6 +24,7 @@ type TeamMember = {
   mail: string;
   department: string;
   college: string;
+  yearOfStudy: string;
   rasId: string;
   ieeeId: string;
   foodPreference: string;
@@ -121,6 +122,7 @@ function teamMembersOf(record: Registration): TeamMember[] {
       mail: record.mail,
       department: record.department,
       college: record.college,
+      yearOfStudy: "",
       rasId: "",
       ieeeId: "",
       foodPreference: "",
@@ -334,6 +336,8 @@ function StatusGroup({
                                   <span className="admin-team-details__meta">
                                     DEPT {member.department || "—"} · COLLEGE{" "}
                                     {member.college || "—"}
+                                    {" · YEAR "}
+                                    {member.yearOfStudy || "—"}
                                     {member.rasId
                                       ? ` · RAS ${member.rasId}`
                                       : ""}

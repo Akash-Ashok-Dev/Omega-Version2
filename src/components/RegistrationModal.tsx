@@ -39,6 +39,7 @@ type MemberField =
   | "mail"
   | "department"
   | "college"
+  | "yearOfStudy"
   | "rasId"
   | "ieeeId"
   | "foodPreference"
@@ -52,6 +53,7 @@ const EMPTY_MEMBER: MemberInput = {
   mail: "",
   department: "",
   college: "",
+  yearOfStudy: "",
   rasId: "",
   ieeeId: "",
   foodPreference: "",
@@ -77,6 +79,7 @@ function memberHasContent(member: MemberInput) {
     member.mail.trim() ||
     member.department.trim() ||
     member.college.trim() ||
+    member.yearOfStudy.trim() ||
     member.rasId.trim() ||
     member.ieeeId.trim() ||
     member.foodPreference.trim() ||
@@ -198,6 +201,7 @@ export function RegistrationModal({
         mail: member.mail.trim(),
         department: member.department.trim(),
         college: member.college.trim(),
+        yearOfStudy: member.yearOfStudy,
         rasId: member.rasId.trim(),
         ieeeId: member.ieeeId.trim(),
         foodPreference: member.foodPreference,
@@ -640,39 +644,67 @@ export function RegistrationModal({
                           />
                         </label>
                         <label className="registration-team-member__field--half">
-                          Food preference
+                          Year of study
                           <select
-                            value={member.foodPreference}
+                            value={member.yearOfStudy}
                             onChange={(event) =>
                               updateMember(
                                 index,
-                                "foodPreference",
+                                "yearOfStudy",
                                 event.target.value,
                               )
                             }
                             required={isRequired}
                             disabled={fieldsDisabled}
                           >
-                            <option value="">Select food preference</option>
-                            <option value="veg">Vegetarian</option>
-                            <option value="non-veg">Non-vegetarian</option>
+                            <option value="">Select year</option>
+                            <option value="first">First</option>
+                            <option value="second">Second</option>
+                            <option value="third">Third</option>
+                            <option value="fourth">Fourth</option>
+                            <option value="others">Others</option>
                           </select>
                         </label>
-                        <label className="registration-team-member__field--half">
-                          Are you fasting?
-                          <select
-                            value={member.fasting}
-                            onChange={(event) =>
-                              updateMember(index, "fasting", event.target.value)
-                            }
-                            required={isRequired}
-                            disabled={fieldsDisabled}
-                          >
-                            <option value="">Select an option</option>
-                            <option value="yes">Yes</option>
-                            <option value="no">No</option>
-                          </select>
-                        </label>
+                        <div className="registration-team-member__dietary-fields">
+                          <label>
+                            Food preference
+                            <select
+                              value={member.foodPreference}
+                              onChange={(event) =>
+                                updateMember(
+                                  index,
+                                  "foodPreference",
+                                  event.target.value,
+                                )
+                              }
+                              required={isRequired}
+                              disabled={fieldsDisabled}
+                            >
+                              <option value="">Select food preference</option>
+                              <option value="veg">Vegetarian</option>
+                              <option value="non-veg">Non-vegetarian</option>
+                            </select>
+                          </label>
+                          <label>
+                            Are you fasting?
+                            <select
+                              value={member.fasting}
+                              onChange={(event) =>
+                                updateMember(
+                                  index,
+                                  "fasting",
+                                  event.target.value,
+                                )
+                              }
+                              required={isRequired}
+                              disabled={fieldsDisabled}
+                            >
+                              <option value="">Select an option</option>
+                              <option value="yes">Yes</option>
+                              <option value="no">No</option>
+                            </select>
+                          </label>
+                        </div>
                         {membershipField && membershipLabel && (
                           <label className="registration-team-member__field--full">
                             {membershipLabel}

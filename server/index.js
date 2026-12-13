@@ -136,6 +136,7 @@ const AMBASSADOR_RE = /^\d{6}$/;
 const TRANSACTION_ID_RE = /^[A-Za-z0-9._/-]{4,100}$/;
 const FOOD_PREFERENCES = new Set(["veg", "non-veg"]);
 const FASTING_OPTIONS = new Set(["yes", "no"]);
+const YEARS_OF_STUDY = new Set(["first", "second", "third", "fourth", "others"]);
 
 const insertRegistration = db.prepare(`
   INSERT INTO registrations (
@@ -148,8 +149,8 @@ const insertRegistration = db.prepare(`
 const insertTeamMember = db.prepare(`
   INSERT INTO team_members (
     id, registration_id, position, name, mobile_number, mail, department,
-    college, ras_id, ieee_id, food_preference, fasting
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    college, year_of_study, ras_id, ieee_id, food_preference, fasting
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const selectRegistration = db.prepare(`
@@ -187,7 +188,7 @@ const ticketExists = db.prepare(`
 
 const selectTeamMembers = db.prepare(`
   SELECT id, registration_id, position, name, mobile_number, mail, department,
-    college, ras_id, ieee_id, food_preference, fasting
+    college, year_of_study, ras_id, ieee_id, food_preference, fasting
   FROM team_members
   WHERE registration_id = ?
   ORDER BY position
@@ -406,6 +407,7 @@ function toPublicMember(member) {
     mail: member.mail,
     department: member.department,
     college: member.college,
+    yearOfStudy: member.year_of_study ?? "",
     rasId: member.ras_id ?? "",
     ieeeId: member.ieee_id ?? "",
     foodPreference: member.food_preference ?? "",
@@ -486,6 +488,7 @@ function normalizeMember(value) {
     mail: asString(value?.mail ?? value?.email).toLowerCase(),
     department: asString(value?.department),
     college: asString(value?.college),
+    yearOfStudy: asString(value?.yearOfStudy).trim().toLowerCase(),
     rasId: asString(value?.rasId),
     ieeeId: asString(value?.ieeeId),
     foodPreference: asString(value?.foodPreference).toLowerCase(),
@@ -515,6 +518,10 @@ function validateMember(member, index, errors) {
   if (!member.college || member.college.length > 255) {
     errors[`${prefix}.college`] =
       `Team member ${index + 1} college is required (max 255 characters).`;
+  }
+  if (!YEARS_OF_STUDY.has(member.yearOfStudy)) {
+    errors[`${prefix}.yearOfStudy`] =
+      `Team member ${index + 1} must select a year of study.`;
   }
   if (!FOOD_PREFERENCES.has(member.foodPreference)) {
     errors[`${prefix}.foodPreference`] =
@@ -570,6 +577,7 @@ function validateRegistration(body) {
           member.mail ||
           member.department ||
           member.college ||
+          member.yearOfStudy ||
           member.rasId ||
           member.ieeeId ||
           member.foodPreference ||
@@ -1115,6 +1123,7 @@ app.post("/api/register", registerRateLimit, (req, res) => {
         member.mail,
         member.department,
         member.college,
+        member.yearOfStudy,
         member.rasId,
         member.ieeeId,
         member.foodPreference,
@@ -1427,7 +1436,8 @@ app.get("/api/registrations", (req, res) => {
     ? db
         .prepare(
           `SELECT id, registration_id, position, name, mobile_number, mail,
-                  department, college, ras_id, ieee_id, food_preference, fasting
+                 department, college, year_of_study, ras_id, ieee_id,
+                 food_preference, fasting
            FROM team_members
            WHERE registration_id IN (${rows.map(() => "?").join(", ")})
            ORDER BY registration_id, position`,
