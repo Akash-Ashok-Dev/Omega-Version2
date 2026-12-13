@@ -315,6 +315,8 @@ const countDietarySummary = db.prepare(`
     COALESCE(SUM(CASE WHEN lower(food_preference) = 'non-veg' THEN 1 ELSE 0 END), 0) AS nonVeg,
     COALESCE(SUM(CASE WHEN lower(fasting) = 'yes' THEN 1 ELSE 0 END), 0) AS fasting
   FROM team_members
+  INNER JOIN registrations ON registrations.id = team_members.registration_id
+  WHERE registrations.payment_status = 'SUCCESS'
 `);
 
 const countRegistrationsToday = db.prepare(`
