@@ -101,6 +101,12 @@ const REGISTRATION_DAILY_LIMIT = 15;
 const WHATSAPP_GROUP_URL =
   process.env.WHATSAPP_GROUP_URL?.trim() ||
   "https://whatsapp.com/channel/0029VbDPraS4inon0RDhAd3P";
+const WHATSAPP_GROUP_URL_BY_EVENT = {
+  "Line Follower":
+    process.env.WHATSAPP_GROUP_URL_LINE_FOLLOWER?.trim() || WHATSAPP_GROUP_URL,
+  "Maze Solver":
+    process.env.WHATSAPP_GROUP_URL_MAZE_SOLVER?.trim() || WHATSAPP_GROUP_URL,
+};
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? "kz";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "14032000";
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN?.trim() || randomUUID();
@@ -122,6 +128,10 @@ const MAX_PASSWORD_LENGTH = 200;
 const ACCOUNT_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_OTP_SET = new Set(PASSWORD_RESET_OTPS);
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
+
+function whatsappGroupUrlForEvent(eventTitle) {
+  return WHATSAPP_GROUP_URL_BY_EVENT[eventTitle] || WHATSAPP_GROUP_URL;
+}
 
 const REGISTRATION_SELECT = `
   id, team_name, name, mobile_number, mail, department, college,
@@ -1144,7 +1154,7 @@ app.post("/api/register", registerRateLimit, (req, res) => {
     paymentStatus: "PENDING",
     googleFormUrl,
     paymentQrValue,
-    whatsappGroupUrl: WHATSAPP_GROUP_URL,
+    whatsappGroupUrl: whatsappGroupUrlForEvent(data.eventTitle),
     registration: {
       teamName: data.teamName,
       name: data.name,
@@ -1183,7 +1193,7 @@ app.post(
       id: registration.id,
       transactionId,
       paymentStatus: registration.payment_status,
-      whatsappGroupUrl: WHATSAPP_GROUP_URL,
+      whatsappGroupUrl: whatsappGroupUrlForEvent(registration.event_title),
     });
   },
 );
