@@ -100,7 +100,7 @@ const PAYMENT_QR_VALUE_BACKUP_BY_COMBO = {
 const REGISTRATION_DAILY_LIMIT = 15;
 const WHATSAPP_GROUP_URL =
   process.env.WHATSAPP_GROUP_URL?.trim() ||
-  "https://whatsapp.com/channel/0029VbDPraS4inon0RDhAd3P";
+  "https://whatsapp.com/channel/0029Vb8ZohXISTkO9KGDvE3O";
 const WHATSAPP_GROUP_URLS = {
   "line-follower": process.env.WHATSAPP_GROUP_URL_LINE_FOLLOWER?.trim() || "",
   "maze-solver": process.env.WHATSAPP_GROUP_URL_MAZE_SOLVER?.trim() || "",

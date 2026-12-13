@@ -377,7 +377,7 @@ export const CONTACT = {
   socials: [
     { label: "INSTAGRAM", href: "https://www.instagram.com/ieee.omega.mec/.com" },
     { label: "LINKEDIN", href: "https://www.linkedin.com/in/omega-mec-v2/" },
-    { label: "WHATSAPP", href: "https://whatsapp.com/channel/0029VbDPraS4inon0RDhAd3P" },
+    { label: "WHATSAPP", href: "https://whatsapp.com/channel/0029Vb8ZohXISTkO9KGDvE3O" },
   ],
 } as const;
 
