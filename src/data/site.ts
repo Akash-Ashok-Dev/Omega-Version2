@@ -316,23 +316,12 @@ export type TeamMember = {
 
 export const TEAM: readonly TeamMember[] = [
   {
-    name: "Aarjith",
-    role: "RAS Chair",
-    email: "aarjithvj@gmail.com",
-    phone: "+91 89214 55932",
-  },
-  {
-    name: "Ethan",
-    role: "Event Lead",
-    email: "ethangeovincent@gmail.com",
-    phone: "+91 85470 95950",
-  },
-  {
     name: "Anan",
     role: "Event Lead",
     email: "ananasad80@gmail.com",
     phone: "+91 80757 77821",
   },
+
   {
     name: "Srihari",
     role: "Tech Lead",
@@ -345,6 +334,19 @@ export const TEAM: readonly TeamMember[] = [
     email: "sreesankerg@gmail.com",
     phone: "+91 94966 41475",
   },
+  {
+    name: "Aarjith",
+    role: "RAS Chair",
+    email: "aarjithvj@gmail.com",
+    phone: "+91 89214 55932",
+  },
+  {
+    name: "Ethan",
+    role: "Event Lead",
+    email: "ethangeovincent@gmail.com",
+    phone: "+91 85470 95950",
+  },
+  
   {
     name: "Hrishidev",
     role: "Marketing Lead",
