@@ -58,7 +58,12 @@ function AmbassadorDashboardContent() {
           body?.error ?? "Could not load your ambassador dashboard.",
         );
       }
-      if (!body || !body.stats || !Array.isArray(body.teams)) {
+      if (
+        !body ||
+        !body.stats ||
+        !Array.isArray(body.teams) ||
+        !Array.isArray(body.leaderboard)
+      ) {
         throw new Error("Could not load your ambassador dashboard.");
       }
 
@@ -254,6 +259,52 @@ function AmbassadorDashboardContent() {
                         </div>
                       );
                     })}
+                  </div>
+                )}
+              </section>
+
+              <section className="dashboard-card">
+                <header className="dashboard-card__head">
+                  <div>
+                    <p className="eyebrow">LEADERBOARD / AMBASSADORS</p>
+                    <h2>Top ambassadors</h2>
+                  </div>
+                </header>
+                {data.leaderboard.length === 0 ? (
+                  <div className="ambassador-empty">
+                    <p>No ambassadors have registered yet.</p>
+                  </div>
+                ) : (
+                  <div className="ambassador-leaderboard">
+                    <div className="ambassador-leaderboard__head">
+                      <span>#</span>
+                      <span>AMBASSADOR</span>
+                      <span>TEAMS</span>
+                    </div>
+                    {data.leaderboard.map((entry) => (
+                      <div
+                        className={`ambassador-leaderboard__row${
+                          entry.isYou ? " is-you" : ""
+                        }`}
+                        key={entry.id}
+                      >
+                        <span className="ambassador-leaderboard__rank">
+                          {String(entry.rank).padStart(2, "0")}
+                        </span>
+                        <div>
+                          <strong>
+                            {entry.name}
+                            {entry.isYou && <em>YOU</em>}
+                          </strong>
+                          <span>
+                            {entry.department} · {entry.college}
+                          </span>
+                        </div>
+                        <strong className="ambassador-leaderboard__count">
+                          {entry.teamCount}
+                        </strong>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>

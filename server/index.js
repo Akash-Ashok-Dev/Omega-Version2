@@ -272,6 +272,17 @@ const selectAmbassadorReferrals = db.prepare(`
   LIMIT 100
 `);
 
+const selectAmbassadorLeaderboard = db.prepare(`
+  SELECT a.id, a.name, a.code, a.department, a.college,
+    COUNT(r.id) AS teamCount
+  FROM ambassadors a
+  LEFT JOIN registrations r
+    ON UPPER(r.ambassador_code) = UPPER(a.code)
+  GROUP BY a.id
+  ORDER BY teamCount DESC, a.created_at ASC, a.code ASC
+  LIMIT 50
+`);
+
 const countAmbassadorReferrals = db.prepare(`
   SELECT COUNT(*) AS total,
     COALESCE(SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END), 0)
@@ -1196,6 +1207,7 @@ app.get("/api/ambassador/dashboard", (req, res) => {
       ambassador: null,
       stats: { total: 0, success: 0, pending: 0, failed: 0 },
       teams: [],
+      leaderboard: [],
     });
   }
 
@@ -1209,6 +1221,16 @@ app.get("/api/ambassador/dashboard", (req, res) => {
     paymentStatus: row.payment_status,
     createdAt: row.created_at,
   }));
+  const leaderboard = selectAmbassadorLeaderboard.all().map((row, index) => ({
+    rank: index + 1,
+    id: row.id,
+    name: row.name,
+    department: row.department ?? "",
+    college: row.college ?? "",
+    code: row.code,
+    teamCount: Number(row.teamCount ?? 0),
+    isYou: row.id === ambassador.id,
+  }));
 
   return res.json({
     ambassador: toPublicAmbassador(ambassador),
@@ -1219,6 +1241,7 @@ app.get("/api/ambassador/dashboard", (req, res) => {
       failed: Number(counts?.failed ?? 0),
     },
     teams,
+    leaderboard,
   });
 });
 

@@ -19,6 +19,17 @@ export type AmbassadorTeam = {
   createdAt: string;
 };
 
+export type AmbassadorLeaderboardEntry = {
+  rank: number;
+  id: string;
+  name: string;
+  department: string;
+  college: string;
+  code: string;
+  teamCount: number;
+  isYou: boolean;
+};
+
 export type AmbassadorDashboard = {
   ambassador: AmbassadorProfile | null;
   stats: {
@@ -28,6 +39,7 @@ export type AmbassadorDashboard = {
     failed: number;
   };
   teams: AmbassadorTeam[];
+  leaderboard: AmbassadorLeaderboardEntry[];
 };
 
 export const AMBASSADOR_CODE_PATTERN = /^[A-Z0-9]{8}$/;
