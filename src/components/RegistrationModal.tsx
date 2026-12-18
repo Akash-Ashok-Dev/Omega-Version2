@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { apiUrl } from "@/lib/api";
+import { normalizeAmbassadorCode } from "@/lib/ambassadors";
 import { useAuth, type AuthAccount } from "@/context/auth";
 
 type RegistrationModalProps = {
@@ -100,6 +101,7 @@ export function RegistrationModal({
   const [error, setError] = useState("");
   const [result, setResult] = useState<RegistrationResponse | null>(null);
   const [teamName, setTeamName] = useState("");
+  const [ambassadorCode, setAmbassadorCode] = useState("");
   const [transactionId, setTransactionId] = useState("");
   const [members, setMembers] = useState<MemberInput[]>(() => [
     memberFromAccount(account),
@@ -192,7 +194,6 @@ export function RegistrationModal({
       return;
     }
 
-    const formData = new FormData(event.currentTarget);
     const payload = {
       teamName: teamName.trim(),
       members: members.map((member) => ({
@@ -207,7 +208,7 @@ export function RegistrationModal({
         foodPreference: member.foodPreference,
         fasting: member.fasting,
       })),
-      ambassadorCode: String(formData.get("ambassadorCode") ?? "").trim(),
+      ambassadorCode: ambassadorCode.trim(),
       eventTitle,
       passTitle,
     };
@@ -735,10 +736,15 @@ export function RegistrationModal({
                   <input
                     name="ambassadorCode"
                     type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    title="Enter a 6 digit ambassador code"
+                    value={ambassadorCode}
+                    onChange={(event) =>
+                      setAmbassadorCode(normalizeAmbassadorCode(event.target.value))
+                    }
+                    pattern="[A-Z0-9]{8}"
+                    maxLength={8}
+                    placeholder="e.g. AKAC7K2Q"
+                    title="Enter an 8 character ambassador code"
+                    autoComplete="off"
                     disabled={fieldsDisabled}
                   />
                 </label>

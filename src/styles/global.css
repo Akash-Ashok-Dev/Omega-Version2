@@ -2817,6 +2817,51 @@ section {
   margin-top: 4px;
 }
 
+.ambassador-modal__result {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 26px 20px;
+  border: 1px solid rgba(255, 212, 0, 0.45);
+  background: rgba(9, 9, 9, 0.55);
+  text-align: center;
+}
+
+.ambassador-modal__code {
+  display: block;
+  padding: 10px 18px;
+  color: var(--lime);
+  font: clamp(2rem, 8vw, 3.4rem) / 1 "DM Mono", monospace;
+  letter-spacing: 0.14em;
+  overflow-wrap: anywhere;
+}
+
+.ambassador-modal__hint {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.ambassador-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.ambassador-modal__dashboard-link {
+  color: var(--lime);
+  font: 0.7rem/1 "DM Mono", monospace;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-transform: uppercase;
+}
+
 @media (max-width: 800px) {
   .registration-modal {
     padding: 12px;

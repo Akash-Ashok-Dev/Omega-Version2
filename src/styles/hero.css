@@ -325,6 +325,27 @@ main {
   box-shadow: 4px 4px 0 #5a4a00;
 }
 
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hero-ambassador {
+  padding: 13px 18px;
+  border-color: var(--lime);
+  background: transparent;
+  color: var(--lime);
+  font-size: 0.7rem;
+  box-shadow: 4px 4px 0 rgba(90, 74, 0, 0.75);
+}
+
+.hero-ambassador:hover {
+  background: var(--lime);
+  color: #111;
+}
+
 .hero-scroll {
   display: flex;
   align-items: center;
@@ -488,6 +509,10 @@ main {
     padding: 18px 20px;
     font-size: 0.8rem;
   }
+
+  .hero-ambassador {
+    padding: 12px 16px;
+  }
 }
 
 @media (max-width: 860px) {
@@ -538,6 +563,10 @@ main {
   .hero-controls {
     margin-top: 0;
     transform: translateY(200px);
+  }
+
+  .hero-actions {
+    gap: 8px;
   }
 
   .hero-countdown .countdown {
@@ -619,6 +648,17 @@ main {
   .hero-join {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .hero-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .hero-ambassador {
+    width: 100%;
+    justify-content: space-between;
+    font-size: 0.65rem;
   }
 
   .hero-blurb {

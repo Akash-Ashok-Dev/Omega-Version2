@@ -11,6 +11,7 @@ import { join, resolve } from "node:path";
 import cors from "cors";
 import express from "express";
 
+import { generateAmbassadorCode } from "./ambassadors.js";
 import { db } from "./db.js";
 import { sendPasswordResetEmail, sendTicketEmail } from "./mailer.js";
 import { PASSWORD_RESET_OTPS } from "./password-reset.js";
@@ -136,7 +137,7 @@ const REGISTRATION_SELECT = `
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_RE = /^\d{10}$/;
-const AMBASSADOR_RE = /^\d{6}$/;
+const AMBASSADOR_RE = /^[A-Z0-9]{8}$/;
 const TRANSACTION_ID_RE = /^[A-Za-z0-9._/-]{4,100}$/;
 const FOOD_PREFERENCES = new Set(["veg", "non-veg"]);
 const FASTING_OPTIONS = new Set(["yes", "no"]);
@@ -235,6 +236,52 @@ const selectAccountById = db.prepare(`
   SELECT id, name, email, mobile_number, department, college, created_at
   FROM accounts
   WHERE id = ?
+`);
+
+const insertAmbassador = db.prepare(`
+  INSERT INTO ambassadors (
+    id, account_id, name, mobile_number, mail, department, college, code
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+`);
+
+const AMBASSADOR_SELECT = `
+  id, account_id, name, mobile_number, mail, department, college, code,
+  created_at
+`;
+
+const selectAmbassadorByAccount = db.prepare(`
+  SELECT ${AMBASSADOR_SELECT} FROM ambassadors WHERE account_id = ?
+`);
+
+const selectAmbassadorByEmail = db.prepare(`
+  SELECT ${AMBASSADOR_SELECT} FROM ambassadors
+  WHERE mail = ? COLLATE NOCASE
+`);
+
+const selectAmbassadorByCode = db.prepare(`
+  SELECT ${AMBASSADOR_SELECT} FROM ambassadors
+  WHERE code = ? COLLATE NOCASE
+`);
+
+const selectAmbassadorReferrals = db.prepare(`
+  SELECT id, team_name, name, event_title, pass_title, payment_status,
+    created_at
+  FROM registrations
+  WHERE ambassador_code = ? COLLATE NOCASE
+  ORDER BY created_at DESC, id DESC
+  LIMIT 100
+`);
+
+const countAmbassadorReferrals = db.prepare(`
+  SELECT COUNT(*) AS total,
+    COALESCE(SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END), 0)
+      AS success,
+    COALESCE(SUM(CASE WHEN payment_status = 'PENDING' THEN 1 ELSE 0 END), 0)
+      AS pending,
+    COALESCE(SUM(CASE WHEN payment_status = 'FAILED' THEN 1 ELSE 0 END), 0)
+      AS failed
+  FROM registrations
+  WHERE ambassador_code = ? COLLATE NOCASE
 `);
 
 const insertAccountSession = db.prepare(`
@@ -385,6 +432,20 @@ function toPublicAccount(account) {
     department: account.department ?? "",
     college: account.college ?? "",
     createdAt: account.created_at,
+  };
+}
+
+function toPublicAmbassador(ambassador) {
+  if (!ambassador) return null;
+  return {
+    id: ambassador.id,
+    code: ambassador.code,
+    name: ambassador.name,
+    mobileNumber: ambassador.mobile_number ?? "",
+    mail: ambassador.mail,
+    department: ambassador.department ?? "",
+    college: ambassador.college ?? "",
+    createdAt: ambassador.created_at,
   };
 }
 
@@ -545,9 +606,39 @@ function validateMember(member, index, errors) {
   }
 }
 
+function validateAmbassadorDetails(body) {
+  const name = asString(body?.name);
+  const mail = asString(body?.mail ?? body?.email).toLowerCase();
+  const mobileNumber = asString(body?.mobileNumber);
+  const department = asString(body?.department);
+  const college = asString(body?.college);
+  const errors = {};
+
+  if (name.length < 2 || name.length > 120) {
+    errors.name = "Name must be between 2 and 120 characters.";
+  }
+  if (!EMAIL_RE.test(mail) || mail.length > 255) {
+    errors.mail = "Enter a valid email address.";
+  }
+  if (!MOBILE_RE.test(mobileNumber)) {
+    errors.mobileNumber = "Mobile number must be exactly 10 digits.";
+  }
+  if (!department || department.length > 255) {
+    errors.department = "Department is required (max 255 characters).";
+  }
+  if (!college || college.length > 255) {
+    errors.college = "College is required (max 255 characters).";
+  }
+
+  return {
+    data: { name, mail, mobileNumber, department, college },
+    errors,
+  };
+}
+
 function validateRegistration(body) {
   const teamName = asString(body?.teamName);
-  const ambassadorCode = asString(body?.ambassadorCode);
+  const ambassadorCode = asString(body?.ambassadorCode).toUpperCase();
   const eventTitle = asString(body?.eventTitle);
   const passTitle = asString(body?.passTitle);
   const rawMembers = Array.isArray(body?.members) ? body.members : [];
@@ -559,7 +650,8 @@ function validateRegistration(body) {
     errors.teamName = "Team name is required (max 255 characters).";
   }
   if (ambassadorCode && !AMBASSADOR_RE.test(ambassadorCode)) {
-    errors.ambassadorCode = "Ambassador code must be exactly 6 digits.";
+    errors.ambassadorCode =
+      "Ambassador code must be exactly 8 letters or digits.";
   }
   if (!ALLOWED_EVENTS.has(eventTitle)) {
     errors.eventTitle = "Select a valid event.";
@@ -731,6 +823,12 @@ const ticketLookupRateLimit = createRateLimit(
   60,
   60 * 1000,
   "Too many ticket lookups. Please try again later.",
+);
+
+const ambassadorRateLimit = createRateLimit(
+  10,
+  60 * 60 * 1000,
+  "Too many ambassador registration attempts. Please try again later.",
 );
 
 function safeEqual(value, expected) {
@@ -1007,6 +1105,121 @@ app.post("/api/auth/logout", (req, res) => {
 
   if (token) deleteAccountSession.run(token);
   return res.status(204).end();
+});
+
+app.post("/api/ambassador/register", ambassadorRateLimit, (req, res) => {
+  const account = accountFromRequest(req);
+  if (!account) {
+    return res
+      .status(401)
+      .json({ error: "Your session has expired. Please log in again." });
+  }
+
+  const existing = selectAmbassadorByAccount.get(account.id);
+  if (existing) {
+    return res.json({ ambassador: toPublicAmbassador(existing) });
+  }
+
+  const { data, errors } = validateAmbassadorDetails(req.body);
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({
+      error: "Please fix the highlighted fields.",
+      fields: errors,
+    });
+  }
+
+  if (selectAmbassadorByEmail.get(data.mail)) {
+    return res.status(409).json({
+      error: "An ambassador account already exists with this email.",
+    });
+  }
+
+  const code = generateAmbassadorCode(data, (candidate) =>
+    Boolean(selectAmbassadorByCode.get(candidate)),
+  );
+
+  try {
+    insertAmbassador.run(
+      randomUUID(),
+      account.id,
+      data.name,
+      data.mobileNumber,
+      data.mail,
+      data.department,
+      data.college,
+      code,
+    );
+  } catch (error) {
+    if (String(error?.message ?? "").includes("UNIQUE")) {
+      return res.json({
+        ambassador: toPublicAmbassador(
+          selectAmbassadorByAccount.get(account.id) ??
+            selectAmbassadorByEmail.get(data.mail),
+        ),
+      });
+    }
+    console.error("Failed to register ambassador:", error);
+    return res.status(500).json({
+      error: "Could not register you as an ambassador. Please try again.",
+    });
+  }
+
+  return res.status(201).json({
+    ambassador: toPublicAmbassador(selectAmbassadorByAccount.get(account.id)),
+  });
+});
+
+app.get("/api/ambassador/me", (req, res) => {
+  const account = accountFromRequest(req);
+  if (!account) {
+    return res
+      .status(401)
+      .json({ error: "Your session has expired. Please log in again." });
+  }
+
+  return res.json({
+    ambassador: toPublicAmbassador(selectAmbassadorByAccount.get(account.id)),
+  });
+});
+
+app.get("/api/ambassador/dashboard", (req, res) => {
+  const account = accountFromRequest(req);
+  if (!account) {
+    return res
+      .status(401)
+      .json({ error: "Your session has expired. Please log in again." });
+  }
+
+  const ambassador = selectAmbassadorByAccount.get(account.id);
+  if (!ambassador) {
+    return res.json({
+      ambassador: null,
+      stats: { total: 0, success: 0, pending: 0, failed: 0 },
+      teams: [],
+    });
+  }
+
+  const counts = countAmbassadorReferrals.get(ambassador.code);
+  const teams = selectAmbassadorReferrals.all(ambassador.code).map((row) => ({
+    id: row.id,
+    teamName: row.team_name || row.name,
+    name: row.name,
+    eventTitle: row.event_title ?? "",
+    passTitle: row.pass_title,
+    paymentStatus: row.payment_status,
+    createdAt: row.created_at,
+  }));
+
+  return res.json({
+    ambassador: toPublicAmbassador(ambassador),
+    stats: {
+      total: Number(counts?.total ?? 0),
+      success: Number(counts?.success ?? 0),
+      pending: Number(counts?.pending ?? 0),
+      failed: Number(counts?.failed ?? 0),
+    },
+    teams,
+  });
 });
 
 app.get("/api/account/dashboard", (req, res) => {

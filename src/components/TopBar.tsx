@@ -10,7 +10,7 @@ type TopBarProps = {
 };
 
 export function TopBar({ showBrand = true }: TopBarProps = {}) {
-  const { account, openAuth, signOut } = useAuth();
+  const { account, ambassador, openAuth, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -96,6 +96,16 @@ export function TopBar({ showBrand = true }: TopBarProps = {}) {
                   >
                     Event dashboard
                   </a>
+                  {ambassador && (
+                    <a
+                      className="account-menu__item"
+                      href="/ambassador-dashboard"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Ambassador dashboard
+                    </a>
+                  )}
                   <button
                     className="account-menu__item"
                     type="button"
