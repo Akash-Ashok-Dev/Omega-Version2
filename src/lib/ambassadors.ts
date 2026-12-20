@@ -49,8 +49,10 @@ export type AmbassadorDashboard = {
 
 export const AMBASSADOR_CODE_PATTERN = /^[A-Z0-9]{8}$/;
 export const AMBASSADOR_MIN_TEAMS = 6;
+export const AMBASSADOR_PRIZE_POOL = "₹6,000";
 
 export const AMBASSADOR_RULES = [
+  `Prize pool of ${AMBASSADOR_PRIZE_POOL} for campus ambassadors.`,
   "Register more than 5 teams to be eligible for ambassador rewards/recognition.",
   "If you are from MEC (Model Engineering College), only teams registered from outside MEC will be counted.",
   "Teams from MEC (Model Engineering College, including similar name formats) will not be counted toward an ambassador's total, even if they submit the ambassador code.",

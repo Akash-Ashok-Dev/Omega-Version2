@@ -5326,6 +5326,44 @@ a.win__desk-row:hover b {
   background: rgba(255, 255, 255, 0.03);
 }
 
+.ambassador-prize {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 212, 0, 0.55);
+  background:
+    linear-gradient(135deg, rgba(255, 212, 0, 0.18), rgba(255, 212, 0, 0.04)),
+    rgba(9, 9, 9, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 212, 0, 0.12), 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.ambassador-prize__label {
+  color: var(--muted);
+  font: 0.6rem/1 "DM Mono", monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ambassador-prize__value {
+  color: var(--lime);
+  font: 800 clamp(1.8rem, 4vw, 2.8rem) / 0.95 "Bebas Neue", sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 24px rgba(255, 212, 0, 0.22);
+}
+
+.ambassador-prize__note {
+  color: #fff;
+  font: 0.72rem/1.2 "DM Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ambassador-prize--dashboard {
+  margin-bottom: 18px;
+}
+
 .ambassador-rules__list {
   margin: 0;
   padding-left: 18px;
@@ -5337,6 +5375,15 @@ a.win__desk-row:hover b {
 }
 
 .ambassador-rules__list li::marker {
+  color: var(--lime);
+}
+
+.ambassador-rules__list li.is-prize {
+  color: #fff;
+  font-weight: 600;
+}
+
+.ambassador-rules__list li.is-prize::marker {
   color: var(--lime);
 }
 

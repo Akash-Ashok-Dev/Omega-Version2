@@ -6,6 +6,7 @@ import {
   type AuthAccount,
 } from "@/context/auth";
 import {
+  AMBASSADOR_PRIZE_POOL,
   AMBASSADOR_RULES,
   type AmbassadorProfile,
 } from "@/lib/ambassadors";
@@ -277,10 +278,20 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
             <form className="registration-form" onSubmit={handleSubmit}>
               <div className="ambassador-rules">
                 <p className="eyebrow">AMBASSADOR RULES</p>
+                <div className="ambassador-prize" aria-label={`Prize pool ${AMBASSADOR_PRIZE_POOL}`}>
+                  <span className="ambassador-prize__label">PRIZE POOL</span>
+                  <strong className="ambassador-prize__value">{AMBASSADOR_PRIZE_POOL}</strong>
+                  <span className="ambassador-prize__note">for campus ambassadors</span>
+                </div>
                 <ul className="ambassador-rules__list">
-                  {AMBASSADOR_RULES.map((rule) => (
-                    <li key={rule}>{rule}</li>
-                  ))}
+                  {AMBASSADOR_RULES.map((rule) => {
+                    const isPrize = rule.toLowerCase().includes("prize pool");
+                    return (
+                      <li key={rule} className={isPrize ? "is-prize" : undefined}>
+                        {rule}
+                      </li>
+                    );
+                  })}
                 </ul>
                 <label className="ambassador-rules__accept">
                   <input

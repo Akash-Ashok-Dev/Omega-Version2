@@ -7,6 +7,7 @@ import { AuthProvider } from "@/context/AuthProvider";
 import { useAuth } from "@/context/auth";
 import {
   AMBASSADOR_MIN_TEAMS,
+  AMBASSADOR_PRIZE_POOL,
   AMBASSADOR_RULES,
   type AmbassadorDashboard as AmbassadorDashboardData,
 } from "@/lib/ambassadors";
@@ -232,17 +233,27 @@ function AmbassadorDashboardContent() {
                 </p>
               </section>
 
-              <section className="dashboard-card">
+              <section className="dashboard-card ambassador-rules-card">
                 <header className="dashboard-card__head">
                   <div>
                     <p className="eyebrow">RULES / ELIGIBILITY</p>
                     <h2>Ambassador rules</h2>
                   </div>
                 </header>
+                <div className="ambassador-prize ambassador-prize--dashboard" aria-label={`Prize pool ${AMBASSADOR_PRIZE_POOL}`}>
+                  <span className="ambassador-prize__label">PRIZE POOL</span>
+                  <strong className="ambassador-prize__value">{AMBASSADOR_PRIZE_POOL}</strong>
+                  <span className="ambassador-prize__note">for campus ambassadors</span>
+                </div>
                 <ul className="ambassador-rules__list ambassador-rules__list--dashboard">
-                  {rules.map((rule) => (
-                    <li key={rule}>{rule}</li>
-                  ))}
+                  {rules.map((rule) => {
+                    const isPrize = rule.toLowerCase().includes("prize pool");
+                    return (
+                      <li key={rule} className={isPrize ? "is-prize" : undefined}>
+                        {rule}
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
 
