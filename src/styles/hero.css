@@ -327,9 +327,10 @@ main {
 
 .hero-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
   gap: 10px;
+  transform: translateY(0px);
 }
 
 .hero-ambassador {
@@ -652,6 +653,7 @@ main {
 
   .hero-actions {
     width: 100%;
+    flex-direction: column;
     align-items: stretch;
   }
 
