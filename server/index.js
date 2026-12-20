@@ -215,45 +215,60 @@ const updateTransactionId = db.prepare(`
 
 const insertAccount = db.prepare(`
   INSERT INTO accounts (
-    id, name, email, mobile_number, department, college, password_hash
-  ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    id, name, email, mobile_number, department, college, year_of_study,
+    password_hash
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
+const ACCOUNT_SELECT = `
+  id, name, email, mobile_number, department, college, year_of_study,
+  created_at
+`;
+
 const selectAccountByEmail = db.prepare(`
-  SELECT id, name, email, mobile_number, department, college, created_at
+  SELECT ${ACCOUNT_SELECT}
   FROM accounts
   WHERE email = ?
 `);
 
 const selectAccountCredentials = db.prepare(`
-  SELECT id, name, email, mobile_number, department, college, password_hash,
-    created_at
+  SELECT ${ACCOUNT_SELECT}, password_hash
   FROM accounts
   WHERE email = ?
 `);
 
 const selectAccounts = db.prepare(`
-  SELECT id, name, email, mobile_number, department, college, created_at
+  SELECT ${ACCOUNT_SELECT}
   FROM accounts
   ORDER BY created_at DESC, id DESC
 `);
 
 const selectAccountById = db.prepare(`
-  SELECT id, name, email, mobile_number, department, college, created_at
+  SELECT ${ACCOUNT_SELECT}
   FROM accounts
   WHERE id = ?
 `);
 
 const insertAmbassador = db.prepare(`
   INSERT INTO ambassadors (
-    id, account_id, name, mobile_number, mail, department, college, code
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    id, account_id, name, mobile_number, mail, department, college,
+    year_of_study, code
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const AMBASSADOR_SELECT = `
-  id, account_id, name, mobile_number, mail, department, college, code,
-  created_at
+  id, account_id, name, mobile_number, mail, department, college,
+  year_of_study, code, created_at
 `;
+
+const selectAccountBySession = db.prepare(`
+  SELECT a.id, a.name, a.email, a.mobile_number, a.department, a.college,
+    a.year_of_study, a.created_at
+  FROM account_sessions s
+  JOIN accounts a ON a.id = s.account_id
+  WHERE s.token = ? AND datetime(s.expires_at) > datetime('now')
+  LIMIT 1
+`);
 
 const selectAmbassadorByAccount = db.prepare(`
   SELECT ${AMBASSADOR_SELECT} FROM ambassadors WHERE account_id = ?
@@ -295,15 +310,6 @@ const selectAdminAmbassadors = db.prepare(`
 const insertAccountSession = db.prepare(`
   INSERT INTO account_sessions (id, account_id, token, expires_at)
   VALUES (?, ?, ?, ?)
-`);
-
-const selectAccountBySession = db.prepare(`
-  SELECT a.id, a.name, a.email, a.mobile_number, a.department, a.college,
-    a.created_at
-  FROM account_sessions s
-  JOIN accounts a ON a.id = s.account_id
-  WHERE s.token = ? AND datetime(s.expires_at) > datetime('now')
-  LIMIT 1
 `);
 
 const deleteAccountSession = db.prepare(`
@@ -439,6 +445,7 @@ function toPublicAccount(account) {
     mobileNumber: account.mobile_number ?? "",
     department: account.department ?? "",
     college: account.college ?? "",
+    yearOfStudy: account.year_of_study ?? "",
     createdAt: account.created_at,
   };
 }
@@ -451,8 +458,9 @@ function toPublicAmbassador(ambassador) {
     name: ambassador.name,
     mobileNumber: ambassador.mobile_number ?? "",
     mail: ambassador.mail,
-    department: ambassador.department ?? "",
-    college: ambassador.college ?? "",
+  department: ambassador.department ?? "",
+  college: ambassador.college ?? "",
+  yearOfStudy: ambassador.year_of_study ?? "",
     createdAt: ambassador.created_at,
   };
 }
@@ -688,12 +696,30 @@ function validateMember(member, index, errors) {
   }
 }
 
-function validateAmbassadorDetails(body) {
-  const name = asString(body?.name);
-  const mail = asString(body?.mail ?? body?.email).toLowerCase();
-  const mobileNumber = asString(body?.mobileNumber);
-  const department = asString(body?.department);
-  const college = asString(body?.college);
+function applyAccountProfile(values, account) {
+  if (!account) return values;
+  return {
+    ...values,
+    name: account.name || values.name,
+    mobileNumber: account.mobile_number || values.mobileNumber,
+    mail: account.email || values.mail,
+    department: account.department || values.department,
+    college: account.college || values.college,
+    yearOfStudy: account.year_of_study || values.yearOfStudy,
+  };
+}
+
+function validateAmbassadorDetails(body, account = null) {
+  const submitted = {
+    name: asString(body?.name),
+    mail: asString(body?.mail ?? body?.email).toLowerCase(),
+    mobileNumber: asString(body?.mobileNumber),
+    department: asString(body?.department),
+    college: asString(body?.college),
+    yearOfStudy: asString(body?.yearOfStudy),
+  };
+  const { name, mail, mobileNumber, department, college, yearOfStudy } =
+    applyAccountProfile(submitted, account);
   const errors = {};
 
   if (name.length < 2 || name.length > 120) {
@@ -711,9 +737,12 @@ function validateAmbassadorDetails(body) {
   if (!college || college.length > 255) {
     errors.college = "College is required (max 255 characters).";
   }
+  if (!YEARS_OF_STUDY.has(yearOfStudy)) {
+    errors.yearOfStudy = "Select a valid year of study.";
+  }
 
   return {
-    data: { name, mail, mobileNumber, department, college },
+    data: { name, mail, mobileNumber, department, college, yearOfStudy },
     errors,
   };
 }
@@ -724,7 +753,7 @@ function normalizeSubmittedAmbassadorCode(value) {
     .replace(/[^A-Z0-9]/g, "");
 }
 
-function validateRegistration(body) {
+function validateRegistration(body, account = null) {
   const teamName = asString(body?.teamName);
   const ambassadorCode = normalizeSubmittedAmbassadorCode(body?.ambassadorCode);
   const eventTitle = asString(body?.eventTitle);
@@ -758,7 +787,11 @@ function validateRegistration(body) {
     errors.members = `A team can have at most ${MAX_TEAM_MEMBERS} members.`;
   } else {
     rawMembers.forEach((rawMember, index) => {
-      const member = normalizeMember(rawMember);
+      const member = normalizeMember(
+        index === 0
+          ? applyAccountProfile(rawMember, account)
+          : rawMember,
+      );
       const provided = Boolean(
         member.name ||
           member.mobileNumber ||
@@ -980,6 +1013,7 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
   const mobileNumber = asString(req.body?.mobileNumber);
   const department = asString(req.body?.department);
   const college = asString(req.body?.college);
+  const yearOfStudy = asString(req.body?.yearOfStudy);
   const password =
     typeof req.body?.password === "string" ? req.body.password : "";
 
@@ -998,6 +1032,9 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
   }
   if (!college || college.length > 255) {
     errors.college = "College is required (max 255 characters).";
+  }
+  if (!YEARS_OF_STUDY.has(yearOfStudy)) {
+    errors.yearOfStudy = "Select a valid year of study.";
   }
   if (
     password.length < MIN_PASSWORD_LENGTH ||
@@ -1028,6 +1065,7 @@ app.post("/api/auth/signup", signupRateLimit, (req, res) => {
       mobileNumber,
       department,
       college,
+      yearOfStudy,
       hashPassword(password),
     );
   } catch (error) {
@@ -1212,7 +1250,7 @@ app.post("/api/ambassador/register", ambassadorRateLimit, (req, res) => {
     return res.json({ ambassador: toPublicAmbassador(existing) });
   }
 
-  const { data, errors } = validateAmbassadorDetails(req.body);
+  const { data, errors } = validateAmbassadorDetails(req.body, account);
   const rulesAccepted = req.body?.rulesAccepted === true;
   if (!rulesAccepted) {
     errors.rulesAccepted =
@@ -1244,6 +1282,7 @@ app.post("/api/ambassador/register", ambassadorRateLimit, (req, res) => {
       data.mail,
       data.department,
       data.college,
+      data.yearOfStudy,
       code,
     );
   } catch (error) {
@@ -1409,7 +1448,8 @@ app.post("/api/admin/login", loginRateLimit, (req, res) => {
 });
 
 app.post("/api/register", registerRateLimit, (req, res) => {
-  const { data, errors } = validateRegistration(req.body);
+  const account = accountFromRequest(req);
+  const { data, errors } = validateRegistration(req.body, account);
 
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({
@@ -1420,7 +1460,6 @@ app.post("/api/register", registerRateLimit, (req, res) => {
 
   const id = randomUUID();
   const eventId = eventIdForTitle(data.eventTitle);
-  const account = accountFromRequest(req);
   const userId = account?.id ?? data.mail;
 
   try {

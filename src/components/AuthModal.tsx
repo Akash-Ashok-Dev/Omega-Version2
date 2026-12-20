@@ -21,6 +21,7 @@ export function AuthModal() {
   const [mobileNumber, setMobileNumber] = useState("");
   const [department, setDepartment] = useState("");
   const [college, setCollege] = useState("");
+  const [yearOfStudy, setYearOfStudy] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -133,6 +134,7 @@ export function AuthModal() {
           mobileNumber: mobileNumber.trim(),
           department: department.trim(),
           college: college.trim(),
+          yearOfStudy,
           password,
         }),
       });
@@ -440,6 +442,22 @@ export function AuthModal() {
                   required
                   disabled={submitting}
                 />
+              </label>
+              <label>
+                Year of study
+                <select
+                  value={yearOfStudy}
+                  onChange={(event) => setYearOfStudy(event.target.value)}
+                  required
+                  disabled={submitting}
+                >
+                  <option value="">Select year</option>
+                  <option value="first">First</option>
+                  <option value="second">Second</option>
+                  <option value="third">Third</option>
+                  <option value="fourth">Fourth</option>
+                  <option value="others">Others</option>
+                </select>
               </label>
               <label>
                 Password

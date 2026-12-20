@@ -6,6 +6,7 @@ export type AmbassadorProfile = {
   mail: string;
   department: string;
   college: string;
+  yearOfStudy: string;
   createdAt?: string;
 };
 
