@@ -287,6 +287,11 @@ const selectAmbassadorLeaderboardRows = db.prepare(`
   ORDER BY a.created_at ASC, a.code ASC
 `);
 
+const selectAdminAmbassadors = db.prepare(`
+  SELECT ${AMBASSADOR_SELECT} FROM ambassadors
+  ORDER BY created_at DESC, id DESC
+`);
+
 const insertAccountSession = db.prepare(`
   INSERT INTO account_sessions (id, account_id, token, expires_at)
   VALUES (?, ?, ?, ?)
@@ -1345,6 +1350,23 @@ app.get("/api/admin/accounts", (req, res) => {
   return res.json({
     accounts: selectAccounts.all().map(toPublicAccount),
   });
+});
+
+app.get("/api/admin/ambassadors", (req, res) => {
+  if (!hasValidAdminToken(req)) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
+  const ambassadors = selectAdminAmbassadors.all().map((ambassador) => {
+    const { stats, teams } = ambassadorStatsForCode(ambassador.code);
+    return {
+      ...toPublicAmbassador(ambassador),
+      stats,
+      teams,
+    };
+  });
+
+  return res.json({ ambassadors });
 });
 
 app.get("/api/admin/backup", (req, res) => {
