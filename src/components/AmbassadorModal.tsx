@@ -311,7 +311,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                     checked={rulesAccepted}
                     onChange={(event) => setRulesAccepted(event.target.checked)}
                     required
-                    disabled={submitting || profileLocked}
+                    disabled={submitting}
                   />
                   <span>I have read and agree to the ambassador rules.</span>
                 </label>
