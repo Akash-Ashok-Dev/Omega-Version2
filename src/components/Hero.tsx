@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { EventCountdown } from "@/components/EventCountdown";
+import { useAuth } from "@/context/auth";
 import { EVENT_OVERVIEW, HERO, HERO_IMAGE } from "@/data/site";
 
 const TransformerStage = lazy(() => import("@/components/hero/TransformerStage"));
@@ -37,6 +38,7 @@ function getStoryWindowStart(progress: number) {
 }
 
 export function Hero() {
+  const { openAmbassador } = useAuth();
   const sectionRef = useRef<HTMLElement>(null);
   const progressRef = useRef(0);
   const storyWindowStartRef = useRef(-1);
@@ -201,9 +203,18 @@ export function Hero() {
               <div className="hero-countdown">
                 <EventCountdown />
               </div>
-              <a className="button button--register hero-join" href="#rules">
-                HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
-              </a>
+              <div className="hero-actions">
+                <a className="button button--register hero-join" href="#rules">
+                  HEED THE CALL AND JOIN <strong aria-hidden="true">→</strong>
+                </a>
+                <button
+                  className="button button--ambassador hero-ambassador"
+                  type="button"
+                  onClick={openAmbassador}
+                >
+                  REGISTER AS AMBASSADOR <strong aria-hidden="true">↗</strong>
+                </button>
+              </div>
             </div>
 
             <p className="hero-scroll">

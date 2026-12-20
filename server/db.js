@@ -78,6 +78,19 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS ambassadors (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    mobile_number TEXT NOT NULL,
+    mail TEXT NOT NULL UNIQUE,
+    department TEXT NOT NULL,
+    college TEXT NOT NULL,
+    code TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+  );
+
   CREATE TABLE IF NOT EXISTS account_sessions (
     id TEXT PRIMARY KEY,
     account_id TEXT NOT NULL,
@@ -86,6 +99,9 @@ db.exec(`
     expires_at TEXT NOT NULL,
     FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
   );
+
+  CREATE INDEX IF NOT EXISTS ambassadors_code_idx
+    ON ambassadors (code);
 
   CREATE INDEX IF NOT EXISTS account_sessions_token_idx
     ON account_sessions (token);
@@ -108,6 +124,9 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS registrations_status_idx
     ON registrations (payment_status);
+
+  CREATE INDEX IF NOT EXISTS registrations_ambassador_code_idx
+    ON registrations (ambassador_code);
 
   CREATE INDEX IF NOT EXISTS team_members_registration_idx
     ON team_members (registration_id);

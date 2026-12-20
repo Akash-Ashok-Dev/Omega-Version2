@@ -1,5 +1,7 @@
 import { createContext, useContext } from "react";
 
+import type { AmbassadorProfile } from "@/lib/ambassadors";
+
 export type AuthAccount = {
   id: string;
   name: string;
@@ -14,9 +16,15 @@ export type AuthContextValue = {
   account: AuthAccount | null;
   token: string | null;
   authOpen: boolean;
+  ambassador: AmbassadorProfile | null;
+  ambassadorOpen: boolean;
   openAuth: () => void;
   closeAuth: () => void;
+  openAmbassador: () => void;
+  closeAmbassador: () => void;
   authenticate: (account: AuthAccount, token: string) => void;
+  setAmbassador: (ambassador: AmbassadorProfile | null) => void;
+  refreshAmbassador: () => Promise<void>;
   signOut: () => void;
 };
 

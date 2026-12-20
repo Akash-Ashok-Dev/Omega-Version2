@@ -2817,6 +2817,51 @@ section {
   margin-top: 4px;
 }
 
+.ambassador-modal__result {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 26px 20px;
+  border: 1px solid rgba(255, 212, 0, 0.45);
+  background: rgba(9, 9, 9, 0.55);
+  text-align: center;
+}
+
+.ambassador-modal__code {
+  display: block;
+  padding: 10px 18px;
+  color: var(--lime);
+  font: clamp(2rem, 8vw, 3.4rem) / 1 "DM Mono", monospace;
+  letter-spacing: 0.14em;
+  overflow-wrap: anywhere;
+}
+
+.ambassador-modal__hint {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.ambassador-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.ambassador-modal__dashboard-link {
+  color: var(--lime);
+  font: 0.7rem/1 "DM Mono", monospace;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-transform: uppercase;
+}
+
 @media (max-width: 800px) {
   .registration-modal {
     padding: 12px;
@@ -5270,4 +5315,92 @@ a.win__desk-row:hover b {
   .checkin-feedback__title {
     font-size: clamp(2.6rem, 14vw, 5rem);
   }
+}
+
+.ambassador-rules {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ambassador-prize {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 212, 0, 0.55);
+  background:
+    linear-gradient(135deg, rgba(255, 212, 0, 0.18), rgba(255, 212, 0, 0.04)),
+    rgba(9, 9, 9, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 212, 0, 0.12), 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.ambassador-prize__label {
+  color: var(--muted);
+  font: 0.6rem/1 "DM Mono", monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ambassador-prize__value {
+  color: var(--lime);
+  font: 800 clamp(1.8rem, 4vw, 2.8rem) / 0.95 "Bebas Neue", sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 24px rgba(255, 212, 0, 0.22);
+}
+
+.ambassador-prize__note {
+  color: #fff;
+  font: 0.72rem/1.2 "DM Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ambassador-prize--dashboard {
+  margin-bottom: 18px;
+}
+
+.ambassador-rules__list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.ambassador-rules__list li::marker {
+  color: var(--lime);
+}
+
+.ambassador-rules__list li.is-prize {
+  color: #fff;
+  font-weight: 600;
+}
+
+.ambassador-rules__list li.is-prize::marker {
+  color: var(--lime);
+}
+
+.ambassador-rules__accept {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #fff;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.ambassador-rules__accept input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--lime);
 }

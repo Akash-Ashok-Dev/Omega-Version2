@@ -11,12 +11,13 @@ import { Rules } from "@/components/Rules";
 import { Timeline } from "@/components/Timeline";
 import { SideNav } from "@/components/SideNav";
 import { TopBar } from "@/components/TopBar";
+import { AmbassadorModal } from "@/components/AmbassadorModal";
 import { AuthModal } from "@/components/AuthModal";
 import { AuthProvider } from "@/context/AuthProvider";
 import { useAuth } from "@/context/auth";
 
 function AppContent() {
-  const { authOpen } = useAuth();
+  const { authOpen, ambassadorOpen } = useAuth();
 
   return (
     <>
@@ -39,6 +40,7 @@ function AppContent() {
       <Footer />
 
       {authOpen && <AuthModal />}
+      {ambassadorOpen && <AmbassadorModal />}
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { apiUrl } from "@/lib/api";
+import type { AmbassadorProfile } from "@/lib/ambassadors";
 import {
   AuthContext,
   type AuthAccount,
@@ -64,6 +65,10 @@ function readStoredSession(): AuthSession | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(readStoredSession);
   const [authOpen, setAuthOpen] = useState(false);
+  const [ambassadorOpen, setAmbassadorOpen] = useState(false);
+  const [ambassador, setAmbassadorState] = useState<AmbassadorProfile | null>(
+    null,
+  );
   const account = session?.account ?? null;
   const token = session?.token ?? null;
 
@@ -83,8 +88,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  const refreshAmbassador = useCallback(async () => {
+    if (!token) {
+      setAmbassadorState(null);
+      return;
+    }
+
+    try {
+      const response = await fetch(apiUrl("/api/ambassador/me"), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        if (response.status === 401) setAmbassadorState(null);
+        return;
+      }
+      const body = (await response.json().catch(() => null)) as {
+        ambassador?: AmbassadorProfile | null;
+      } | null;
+      setAmbassadorState(body?.ambassador ?? null);
+    } catch {
+      setAmbassadorState(null);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void refreshAmbassador();
+  }, [refreshAmbassador]);
+
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
+  const openAmbassador = useCallback(() => setAmbassadorOpen(true), []);
+  const closeAmbassador = useCallback(() => setAmbassadorOpen(false), []);
+  const setAmbassador = useCallback((next: AmbassadorProfile | null) => {
+    setAmbassadorState(next);
+  }, []);
   const authenticate = useCallback((next: AuthAccount, nextToken: string) => {
     setSession({ account: next, token: nextToken });
     setAuthOpen(false);
@@ -92,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     setSession(null);
     setAuthOpen(false);
+    setAmbassadorOpen(false);
+    setAmbassadorState(null);
     if (token) {
       void fetch(apiUrl("/api/auth/logout"), {
         method: "POST",
@@ -105,12 +144,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       account,
       token,
       authOpen,
+      ambassador,
+      ambassadorOpen,
       openAuth,
       closeAuth,
+      openAmbassador,
+      closeAmbassador,
       authenticate,
+      setAmbassador,
+      refreshAmbassador,
       signOut,
     }),
-    [account, token, authOpen, openAuth, closeAuth, authenticate, signOut],
+    [
+      account,
+      token,
+      authOpen,
+      ambassador,
+      ambassadorOpen,
+      openAuth,
+      closeAuth,
+      openAmbassador,
+      closeAmbassador,
+      authenticate,
+      setAmbassador,
+      refreshAmbassador,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -179,10 +179,7 @@ export function EventGallery() {
     let lastStep = 0;
 
     const onWheel = (event: WheelEvent) => {
-      const delta =
-        Math.abs(event.deltaX) > Math.abs(event.deltaY)
-          ? event.deltaX
-          : event.deltaY;
+      const delta = event.deltaX;
 
       if (delta === 0) return;
 
