@@ -276,6 +276,14 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                 >
                   Open ambassador dashboard ↗
                 </a>
+                <a
+                  className="ambassador-modal__dashboard-link"
+                  href="https://chat.whatsapp.com/FiTHCYtuw0y4mJNpssmkqK?s=sw&p=a&iam=2"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Join ambassador WhatsApp ↗
+                </a>
               </div>
             </div>
           ) : (
