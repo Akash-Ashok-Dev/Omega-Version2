@@ -480,3 +480,58 @@
     padding: 28px 22px;
   }
 }
+
+.ambassador-eligibility {
+  margin: 0;
+  padding: 16px 28px;
+  border-top: 1px solid var(--line);
+  font: 0.72rem/1.6 "DM Mono", monospace;
+  letter-spacing: 0.03em;
+}
+
+.ambassador-eligibility.is-eligible {
+  color: var(--lime);
+}
+
+.ambassador-eligibility.is-pending {
+  color: #ffce63;
+}
+
+.ambassador-note {
+  margin: 0;
+  padding: 0 28px 20px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.ambassador-rules__list--dashboard {
+  padding: 20px 28px 24px 46px;
+}
+
+.ambassador-team__status {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.ambassador-team__note {
+  color: #ffce63;
+  font: 0.56rem/1.2 "DM Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ambassador-team__college {
+  color: var(--muted);
+}
+
+.ambassador-team.is-not-counted {
+  opacity: 0.72;
+}
+
+@media (max-width: 700px) {
+  .ambassador-team__status {
+    justify-items: start;
+  }
+}

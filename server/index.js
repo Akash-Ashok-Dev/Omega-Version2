@@ -11,7 +11,13 @@ import { join, resolve } from "node:path";
 import cors from "cors";
 import express from "express";
 
-import { generateAmbassadorCode } from "./ambassadors.js";
+import {
+  AMBASSADOR_MIN_TEAMS,
+  AMBASSADOR_RULES,
+  countsTowardAmbassador,
+  generateAmbassadorCode,
+  isMecCollege,
+} from "./ambassadors.js";
 import { db } from "./db.js";
 import { sendPasswordResetEmail, sendTicketEmail } from "./mailer.js";
 import { PASSWORD_RESET_OTPS } from "./password-reset.js";
@@ -264,35 +270,21 @@ const selectAmbassadorByCode = db.prepare(`
 `);
 
 const selectAmbassadorReferrals = db.prepare(`
-  SELECT id, team_name, name, event_title, pass_title, payment_status,
+  SELECT id, team_name, name, college, event_title, pass_title, payment_status,
     created_at
   FROM registrations
   WHERE ambassador_code = ? COLLATE NOCASE
   ORDER BY created_at DESC, id DESC
-  LIMIT 100
+  LIMIT 200
 `);
 
-const selectAmbassadorLeaderboard = db.prepare(`
-  SELECT a.id, a.name, a.code, a.department, a.college,
-    COUNT(r.id) AS teamCount
+const selectAmbassadorLeaderboardRows = db.prepare(`
+  SELECT a.id, a.name, a.code, a.department, a.college, a.created_at,
+    r.college AS team_college
   FROM ambassadors a
   LEFT JOIN registrations r
     ON UPPER(r.ambassador_code) = UPPER(a.code)
-  GROUP BY a.id
-  ORDER BY teamCount DESC, a.created_at ASC, a.code ASC
-  LIMIT 50
-`);
-
-const countAmbassadorReferrals = db.prepare(`
-  SELECT COUNT(*) AS total,
-    COALESCE(SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END), 0)
-      AS success,
-    COALESCE(SUM(CASE WHEN payment_status = 'PENDING' THEN 1 ELSE 0 END), 0)
-      AS pending,
-    COALESCE(SUM(CASE WHEN payment_status = 'FAILED' THEN 1 ELSE 0 END), 0)
-      AS failed
-  FROM registrations
-  WHERE ambassador_code = ? COLLATE NOCASE
+  ORDER BY a.created_at ASC, a.code ASC
 `);
 
 const insertAccountSession = db.prepare(`
@@ -458,6 +450,80 @@ function toPublicAmbassador(ambassador) {
     college: ambassador.college ?? "",
     createdAt: ambassador.created_at,
   };
+}
+
+function ambassadorStatsForCode(code) {
+  const rows = selectAmbassadorReferrals.all(code);
+  const stats = { total: 0, success: 0, pending: 0, failed: 0, eligible: false };
+  const teams = [];
+
+  for (const row of rows) {
+    const counted = countsTowardAmbassador(row.college);
+    if (counted) {
+      stats.total += 1;
+      if (row.payment_status === "SUCCESS") stats.success += 1;
+      else if (row.payment_status === "PENDING") stats.pending += 1;
+      else if (row.payment_status === "FAILED") stats.failed += 1;
+    }
+    teams.push({
+      id: row.id,
+      teamName: row.team_name || row.name,
+      name: row.name,
+      college: row.college ?? "",
+      eventTitle: row.event_title ?? "",
+      passTitle: row.pass_title,
+      paymentStatus: row.payment_status,
+      createdAt: row.created_at,
+      counted,
+    });
+  }
+
+  stats.eligible = stats.total >= AMBASSADOR_MIN_TEAMS;
+  return { stats, teams };
+}
+
+function ambassadorLeaderboardFor(ambassadorId) {
+  const rows = selectAmbassadorLeaderboardRows.all();
+  const byId = new Map();
+
+  for (const row of rows) {
+    let entry = byId.get(row.id);
+    if (!entry) {
+      entry = {
+        id: row.id,
+        name: row.name,
+        department: row.department ?? "",
+        college: row.college ?? "",
+        code: row.code,
+        createdAt: row.created_at,
+        teamCount: 0,
+      };
+      byId.set(row.id, entry);
+    }
+    if (row.team_college != null && countsTowardAmbassador(row.team_college)) {
+      entry.teamCount += 1;
+    }
+  }
+
+  return Array.from(byId.values())
+    .sort((a, b) => {
+      if (b.teamCount !== a.teamCount) return b.teamCount - a.teamCount;
+      const at = String(a.createdAt ?? "");
+      const bt = String(b.createdAt ?? "");
+      if (at !== bt) return at.localeCompare(bt);
+      return String(a.code ?? "").localeCompare(String(b.code ?? ""));
+    })
+    .slice(0, 50)
+    .map((entry, index) => ({
+      rank: index + 1,
+      id: entry.id,
+      name: entry.name,
+      department: entry.department,
+      college: entry.college,
+      code: entry.code,
+      teamCount: entry.teamCount,
+      isYou: entry.id === ambassadorId,
+    }));
 }
 
 function verifyPassword(password, stored) {
@@ -1132,6 +1198,11 @@ app.post("/api/ambassador/register", ambassadorRateLimit, (req, res) => {
   }
 
   const { data, errors } = validateAmbassadorDetails(req.body);
+  const rulesAccepted = req.body?.rulesAccepted === true;
+  if (!rulesAccepted) {
+    errors.rulesAccepted =
+      "You must read and accept the ambassador rules before registering.";
+  }
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({
       error: "Please fix the highlighted fields.",
@@ -1205,41 +1276,22 @@ app.get("/api/ambassador/dashboard", (req, res) => {
   if (!ambassador) {
     return res.json({
       ambassador: null,
-      stats: { total: 0, success: 0, pending: 0, failed: 0 },
+      rules: AMBASSADOR_RULES,
+      minTeams: AMBASSADOR_MIN_TEAMS,
+      stats: { total: 0, success: 0, pending: 0, failed: 0, eligible: false },
       teams: [],
       leaderboard: [],
     });
   }
 
-  const counts = countAmbassadorReferrals.get(ambassador.code);
-  const teams = selectAmbassadorReferrals.all(ambassador.code).map((row) => ({
-    id: row.id,
-    teamName: row.team_name || row.name,
-    name: row.name,
-    eventTitle: row.event_title ?? "",
-    passTitle: row.pass_title,
-    paymentStatus: row.payment_status,
-    createdAt: row.created_at,
-  }));
-  const leaderboard = selectAmbassadorLeaderboard.all().map((row, index) => ({
-    rank: index + 1,
-    id: row.id,
-    name: row.name,
-    department: row.department ?? "",
-    college: row.college ?? "",
-    code: row.code,
-    teamCount: Number(row.teamCount ?? 0),
-    isYou: row.id === ambassador.id,
-  }));
+  const { stats, teams } = ambassadorStatsForCode(ambassador.code);
+  const leaderboard = ambassadorLeaderboardFor(ambassador.id);
 
   return res.json({
     ambassador: toPublicAmbassador(ambassador),
-    stats: {
-      total: Number(counts?.total ?? 0),
-      success: Number(counts?.success ?? 0),
-      pending: Number(counts?.pending ?? 0),
-      failed: Number(counts?.failed ?? 0),
-    },
+    rules: AMBASSADOR_RULES,
+    minTeams: AMBASSADOR_MIN_TEAMS,
+    stats,
     teams,
     leaderboard,
   });

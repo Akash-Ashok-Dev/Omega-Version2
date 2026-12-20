@@ -5,7 +5,10 @@ import {
   useAuth,
   type AuthAccount,
 } from "@/context/auth";
-import type { AmbassadorProfile } from "@/lib/ambassadors";
+import {
+  AMBASSADOR_RULES,
+  type AmbassadorProfile,
+} from "@/lib/ambassadors";
 
 type AmbassadorModalProps = {
   onClose?: () => void;
@@ -49,6 +52,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [rulesAccepted, setRulesAccepted] = useState(false);
   const appliedAccountId = useRef<string | null>(account?.id ?? null);
   const locked = !account;
 
@@ -133,6 +137,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
           mail: values.mail.trim(),
           department: values.department.trim(),
           college: values.college.trim(),
+          rulesAccepted,
         }),
       });
       const body = await response.json().catch(() => null);
@@ -270,6 +275,24 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
             </div>
           ) : (
             <form className="registration-form" onSubmit={handleSubmit}>
+              <div className="ambassador-rules">
+                <p className="eyebrow">AMBASSADOR RULES</p>
+                <ul className="ambassador-rules__list">
+                  {AMBASSADOR_RULES.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+                <label className="ambassador-rules__accept">
+                  <input
+                    type="checkbox"
+                    checked={rulesAccepted}
+                    onChange={(event) => setRulesAccepted(event.target.checked)}
+                    required
+                    disabled={submitting}
+                  />
+                  <span>I have read and agree to the ambassador rules.</span>
+                </label>
+              </div>
               <label>
                 Name
                 <input

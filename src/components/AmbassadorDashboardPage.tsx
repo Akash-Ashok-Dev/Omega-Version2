@@ -5,7 +5,11 @@ import { AmbassadorModal } from "@/components/AmbassadorModal";
 import { TopBar } from "@/components/TopBar";
 import { AuthProvider } from "@/context/AuthProvider";
 import { useAuth } from "@/context/auth";
-import type { AmbassadorDashboard as AmbassadorDashboardData } from "@/lib/ambassadors";
+import {
+  AMBASSADOR_MIN_TEAMS,
+  AMBASSADOR_RULES,
+  type AmbassadorDashboard as AmbassadorDashboardData,
+} from "@/lib/ambassadors";
 import { apiUrl } from "@/lib/api";
 import { formatTicketDate } from "@/lib/tickets";
 
@@ -97,6 +101,11 @@ function AmbassadorDashboardContent() {
       setCopied(false);
     }
   }
+
+  const rules = data?.rules?.length ? data.rules : AMBASSADOR_RULES;
+  const minTeams = data?.minTeams ?? AMBASSADOR_MIN_TEAMS;
+  const eligible = data?.stats.eligible ?? (data?.stats.total ?? 0) >= minTeams;
+  const teamsNeeded = Math.max(0, minTeams - (data?.stats.total ?? 0));
 
   return (
     <>
@@ -197,7 +206,7 @@ function AmbassadorDashboardContent() {
                 </header>
                 <div className="ambassador-stats">
                   <div className="ambassador-stat">
-                    <span>TEAMS REFERRED</span>
+                    <span>COUNTED TEAMS</span>
                     <strong>{data.stats.total}</strong>
                   </div>
                   <div className="ambassador-stat is-accepted">
@@ -213,6 +222,28 @@ function AmbassadorDashboardContent() {
                     <strong>{data.stats.failed}</strong>
                   </div>
                 </div>
+                <p className={`ambassador-eligibility ${eligible ? "is-eligible" : "is-pending"}`}>
+                  {eligible
+                    ? `Eligible: you have ${data.stats.total} counted team${data.stats.total === 1 ? "" : "s"} (more than 5).`
+                    : `Not eligible yet: ${teamsNeeded} more counted team${teamsNeeded === 1 ? "" : "s"} needed (more than 5 required).`}
+                </p>
+                <p className="ambassador-note">
+                  MEC teams are not counted for MEC ambassadors. Only teams from outside MEC count.
+                </p>
+              </section>
+
+              <section className="dashboard-card">
+                <header className="dashboard-card__head">
+                  <div>
+                    <p className="eyebrow">RULES / ELIGIBILITY</p>
+                    <h2>Ambassador rules</h2>
+                  </div>
+                </header>
+                <ul className="ambassador-rules__list ambassador-rules__list--dashboard">
+                  {rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
               </section>
 
               <section className="dashboard-card">
@@ -238,24 +269,27 @@ function AmbassadorDashboardContent() {
                     </div>
                     {data.teams.map((team) => {
                       const status = STATUS_LABELS[team.paymentStatus];
+                      const counted = team.counted !== false;
                       return (
-                        <div className="ambassador-team" key={team.id}>
+                        <div className={`ambassador-team${counted ? "" : " is-not-counted"}`} key={team.id}>
                           <div>
                             <strong>{team.teamName}</strong>
                             <span>
                               {team.name} ·{" "}
                               {formatTicketDate(team.createdAt)}
                             </span>
+                            {team.college && <span className="ambassador-team__college">{team.college}</span>}
                           </div>
                           <div>
                             <span>{team.eventTitle || "Omega 2.0"}</span>
                             <span>{team.passTitle}</span>
                           </div>
-                          <span
-                            className={`dashboard-status ${status.className}`}
-                          >
-                            {status.label}
-                          </span>
+                          <div className="ambassador-team__status">
+                            <span className={`dashboard-status ${status.className}`}>
+                              {status.label}
+                            </span>
+                            {!counted && <span className="ambassador-team__note">NOT COUNTED (MEC)</span>}
+                          </div>
                         </div>
                       );
                     })}
@@ -268,6 +302,7 @@ function AmbassadorDashboardContent() {
                   <div>
                     <p className="eyebrow">LEADERBOARD / AMBASSADORS</p>
                     <h2>Top ambassadors</h2>
+                    <p className="dashboard-card__meta">Counted teams only (MEC teams excluded for MEC ambassadors).</p>
                   </div>
                 </header>
                 {data.leaderboard.length === 0 ? (
