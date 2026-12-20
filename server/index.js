@@ -713,9 +713,15 @@ function validateAmbassadorDetails(body) {
   };
 }
 
+function normalizeSubmittedAmbassadorCode(value) {
+  return String(value ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
 function validateRegistration(body) {
   const teamName = asString(body?.teamName);
-  const ambassadorCode = asString(body?.ambassadorCode).toUpperCase();
+  const ambassadorCode = normalizeSubmittedAmbassadorCode(body?.ambassadorCode);
   const eventTitle = asString(body?.eventTitle);
   const passTitle = asString(body?.passTitle);
   const rawMembers = Array.isArray(body?.members) ? body.members : [];
@@ -726,9 +732,13 @@ function validateRegistration(body) {
   if (!teamName || teamName.length > 255) {
     errors.teamName = "Team name is required (max 255 characters).";
   }
-  if (ambassadorCode && !AMBASSADOR_RE.test(ambassadorCode)) {
-    errors.ambassadorCode =
-      "Ambassador code must be exactly 8 letters or digits.";
+  if (ambassadorCode) {
+    if (!AMBASSADOR_RE.test(ambassadorCode)) {
+      errors.ambassadorCode =
+        "Ambassador code must be exactly 8 letters or digits.";
+    } else if (!selectAmbassadorByCode.get(ambassadorCode)) {
+      errors.ambassadorCode = "Enter a valid ambassador code.";
+    }
   }
   if (!ALLOWED_EVENTS.has(eventTitle)) {
     errors.eventTitle = "Select a valid event.";

@@ -194,6 +194,12 @@ export function RegistrationModal({
       return;
     }
 
+    const normalizedAmbassadorCode = normalizeAmbassadorCode(ambassadorCode);
+    if (normalizedAmbassadorCode && normalizedAmbassadorCode.length !== 8) {
+      setError("Ambassador code must be exactly 8 characters.");
+      return;
+    }
+
     const payload = {
       teamName: teamName.trim(),
       members: members.map((member) => ({
@@ -208,7 +214,7 @@ export function RegistrationModal({
         foodPreference: member.foodPreference,
         fasting: member.fasting,
       })),
-      ambassadorCode: ambassadorCode.trim(),
+      ambassadorCode: normalizedAmbassadorCode,
       eventTitle,
       passTitle,
     };
