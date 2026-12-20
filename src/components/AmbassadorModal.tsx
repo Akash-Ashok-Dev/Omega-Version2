@@ -20,7 +20,8 @@ type AmbassadorField =
   | "mobileNumber"
   | "mail"
   | "department"
-  | "college";
+  | "college"
+  | "yearOfStudy";
 type AmbassadorInput = Record<AmbassadorField, string>;
 
 function inputFromAccount(account: AuthAccount | null): AmbassadorInput {
@@ -30,6 +31,7 @@ function inputFromAccount(account: AuthAccount | null): AmbassadorInput {
     mail: account?.email ?? "",
     department: account?.department ?? "",
     college: account?.college ?? "",
+    yearOfStudy: account?.yearOfStudy ?? "",
   };
 }
 
@@ -56,6 +58,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const appliedAccountId = useRef<string | null>(account?.id ?? null);
   const locked = !account;
+  const profileLocked = Boolean(account);
 
   useEffect(() => {
     if (!account) {
@@ -138,6 +141,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
           mail: values.mail.trim(),
           department: values.department.trim(),
           college: values.college.trim(),
+          yearOfStudy: values.yearOfStudy,
           rulesAccepted,
         }),
       });
@@ -299,7 +303,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                     checked={rulesAccepted}
                     onChange={(event) => setRulesAccepted(event.target.checked)}
                     required
-                    disabled={submitting}
+                    disabled={submitting || profileLocked}
                   />
                   <span>I have read and agree to the ambassador rules.</span>
                 </label>
@@ -314,7 +318,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                   maxLength={120}
                   autoComplete="name"
                   required
-                  disabled={submitting}
+                  disabled={submitting || profileLocked}
                 />
               </label>
               <label>
@@ -333,7 +337,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                   maxLength={10}
                   autoComplete="tel"
                   required
-                  disabled={submitting}
+                  disabled={submitting || profileLocked}
                 />
               </label>
               <label>
@@ -358,7 +362,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                   }
                   maxLength={255}
                   required
-                  disabled={submitting}
+                  disabled={submitting || profileLocked}
                 />
               </label>
               <label>
@@ -370,8 +374,26 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                   maxLength={255}
                   autoComplete="organization"
                   required
-                  disabled={submitting}
+                  disabled={submitting || profileLocked}
                 />
+              </label>
+              <label>
+                Year of study
+                <select
+                  value={values.yearOfStudy}
+                  onChange={(event) =>
+                    update("yearOfStudy", event.target.value)
+                  }
+                  required
+                  disabled={submitting || profileLocked}
+                >
+                  <option value="">Select year</option>
+                  <option value="first">First</option>
+                  <option value="second">Second</option>
+                  <option value="third">Third</option>
+                  <option value="fourth">Fourth</option>
+                  <option value="others">Others</option>
+                </select>
               </label>
 
               {error && (

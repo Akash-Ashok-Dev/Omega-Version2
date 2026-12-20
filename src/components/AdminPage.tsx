@@ -69,6 +69,41 @@ type AccountsResponse = {
   accounts: Account[];
 };
 
+type AmbassadorTeam = {
+  id: string;
+  teamName: string;
+  name: string;
+  college: string;
+  eventTitle: string;
+  passTitle: string;
+  paymentStatus: PaymentStatus;
+  createdAt: string;
+  counted: boolean;
+};
+
+type AmbassadorRecord = {
+  id: string;
+  code: string;
+  name: string;
+  mobileNumber: string;
+  mail: string;
+  department: string;
+  college: string;
+  createdAt: string;
+  stats: {
+    total: number;
+    success: number;
+    pending: number;
+    failed: number;
+    eligible: boolean;
+  };
+  teams: AmbassadorTeam[];
+};
+
+type AmbassadorsResponse = {
+  ambassadors: AmbassadorRecord[];
+};
+
 type CheckInSummary = {
   total: number;
   checkedIn: number;
@@ -525,11 +560,12 @@ export function AdminPage() {
   const [dietarySummary, setDietarySummary] = useState<DietarySummary>(
     EMPTY_DIETARY_SUMMARY,
   );
-  const [view, setView] = useState<"registrations" | "scanner" | "accounts">(
-    "registrations",
-  );
+  const [view, setView] = useState<
+    "registrations" | "scanner" | "accounts" | "ambassadors"
+  >("registrations");
   const [search, setSearch] = useState("");
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [ambassadors, setAmbassadors] = useState<AmbassadorRecord[]>([]);
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [loading, setLoading] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -628,6 +664,42 @@ export function AdminPage() {
     }
   }, [token]);
 
+  const loadAmbassadors = useCallback(async () => {
+    if (!token) return;
+
+    setLoading(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(apiUrl("/api/admin/ambassadors"), {
+        headers: { "x-admin-token": token },
+      });
+      const body = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        setToken("");
+        setError("Session expired. Please log in again.");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(body?.error ?? "Could not load ambassadors.");
+      }
+
+      const data = body as AmbassadorsResponse;
+      setAmbassadors(data.ambassadors ?? []);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not load ambassadors.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     if (!token || view !== "registrations") return;
     const timer = window.setTimeout(() => {
@@ -640,6 +712,11 @@ export function AdminPage() {
     if (!token || view !== "accounts") return;
     void loadAccounts();
   }, [loadAccounts, token, view]);
+
+  useEffect(() => {
+    if (!token || view !== "ambassadors") return;
+    void loadAmbassadors();
+  }, [loadAmbassadors, token, view]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -847,7 +924,9 @@ export function AdminPage() {
                 ? "Check-in"
                 : view === "accounts"
                   ? "Accounts"
-                  : "Registrations"}
+                  : view === "ambassadors"
+                    ? "Ambassadors"
+                    : "Registrations"}
             </h1>
             <p className="admin__subtitle">
               {view === "scanner"
@@ -856,7 +935,11 @@ export function AdminPage() {
                   ? `${accounts.length} registered account${
                       accounts.length === 1 ? "" : "s"
                     } · stored in the server database`
-                  : `${records.length} shown · live records from the server database`}
+                  : view === "ambassadors"
+                    ? `${ambassadors.length} ambassador${
+                        ambassadors.length === 1 ? "" : "s"
+                      } · live records from the server database`
+                    : `${records.length} shown · live records from the server database`}
             </p>
           </div>
           <div className="admin__actions">
@@ -865,7 +948,11 @@ export function AdminPage() {
                 className="admin__button admin__button--ghost"
                 type="button"
                 onClick={() =>
-                  void (view === "accounts" ? loadAccounts() : refresh())
+                  void (view === "accounts"
+                    ? loadAccounts()
+                    : view === "ambassadors"
+                      ? loadAmbassadors()
+                      : refresh())
                 }
                 disabled={loading}
               >
@@ -907,6 +994,15 @@ export function AdminPage() {
             onClick={() => setView("accounts")}
           >
             Accounts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "ambassadors"}
+            className={view === "ambassadors" ? "is-active" : ""}
+            onClick={() => setView("ambassadors")}
+          >
+            Ambassadors
           </button>
           <button
             type="button"
@@ -974,6 +1070,102 @@ export function AdminPage() {
                   </tbody>
                 </table>
               </div>
+            </section>
+          </>
+        ) : view === "ambassadors" ? (
+          <>
+            {error && (
+              <p className="admin-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <section className="admin-pass" aria-label="Ambassador referrals">
+              <header className="admin-pass__head">
+                <div className="admin-pass__title">
+                  <p className="eyebrow">AMBASSADORS / DATABASE</p>
+                  <h2>Ambassadors</h2>
+                  <p className="admin__subtitle">
+                    Registered ambassadors, their counted teams, and every team
+                    name using their code
+                  </p>
+                </div>
+              </header>
+
+              {ambassadors.length === 0 ? (
+                <p className="admin-empty">
+                  {loading ? "Loading ambassadors…" : "No ambassadors yet."}
+                </p>
+              ) : (
+                <div className="admin-ambassadors">
+                  {ambassadors.map((ambassador) => (
+                    <article
+                      className="admin-ambassador"
+                      key={ambassador.id}
+                    >
+                      <header className="admin-ambassador__head">
+                        <div>
+                          <p className="eyebrow">AMBASSADOR / {ambassador.code}</p>
+                          <h3>{ambassador.name}</h3>
+                          <p className="admin-ambassador__meta">
+                            {ambassador.college || "College not provided"} ·{" "}
+                            {ambassador.mail} · Registered{" "}
+                            {formatTicketDate(ambassador.createdAt)}
+                          </p>
+                        </div>
+                        <div className="admin-ambassador__stat">
+                          <span>TEAMS REGISTERED</span>
+                          <strong>{ambassador.stats.total}</strong>
+                        </div>
+                      </header>
+                      <div className="admin-ambassador__body">
+                        <div className="admin-ambassador__summary">
+                          <span>CONFIRMED {ambassador.stats.success}</span>
+                          <span>PENDING {ambassador.stats.pending}</span>
+                          <span>FAILED {ambassador.stats.failed}</span>
+                          <span>
+                            {ambassador.stats.eligible
+                              ? "ELIGIBLE"
+                              : "NOT ELIGIBLE"}
+                          </span>
+                        </div>
+                        {ambassador.teams.length === 0 ? (
+                          <p className="admin-ambassador__empty">
+                            No teams have used this code yet.
+                          </p>
+                        ) : (
+                          <ul className="admin-ambassador__teams">
+                            {ambassador.teams.map((team) => (
+                              <li key={team.id}>
+                                <strong>{team.teamName}</strong>
+                                <span>
+                                  {team.name} · {team.eventTitle} /{" "}
+                                  {team.passTitle} ·{" "}
+                                  {formatTicketDate(team.createdAt)}
+                                </span>
+                                <span className={`dashboard-status ${
+                                  team.paymentStatus === "SUCCESS"
+                                    ? "is-accepted"
+                                    : team.paymentStatus === "PENDING"
+                                      ? "is-pending"
+                                      : "is-failed"
+                                }`}>
+                                  {team.paymentStatus}
+                                </span>
+                                {!team.counted && (
+                                  <span className="admin-ambassador__note">
+                                    NOT COUNTED
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
           </>
         ) : (

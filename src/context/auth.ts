@@ -9,6 +9,7 @@ export type AuthAccount = {
   mobileNumber: string;
   department: string;
   college: string;
+  yearOfStudy: string;
   createdAt?: string;
 };
 

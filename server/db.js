@@ -74,6 +74,7 @@ db.exec(`
     mobile_number TEXT NOT NULL DEFAULT '',
     department TEXT NOT NULL DEFAULT '',
     college TEXT NOT NULL DEFAULT '',
+    year_of_study TEXT NOT NULL DEFAULT '',
     password_hash TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -86,6 +87,7 @@ db.exec(`
     mail TEXT NOT NULL UNIQUE,
     department TEXT NOT NULL,
     college TEXT NOT NULL,
+    year_of_study TEXT NOT NULL DEFAULT '',
     code TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
@@ -145,6 +147,7 @@ function addAccountColumn(name) {
 addAccountColumn("mobile_number");
 addAccountColumn("department");
 addAccountColumn("college");
+addAccountColumn("year_of_study");
 
 const registrationColumns = db.prepare("PRAGMA table_info(registrations)").all();
 if (!registrationColumns.some((column) => column.name === "event_title")) {
@@ -155,6 +158,15 @@ if (!registrationColumns.some((column) => column.name === "event_title")) {
 if (!registrationColumns.some((column) => column.name === "team_name")) {
   db.exec(
     "ALTER TABLE registrations ADD COLUMN team_name TEXT NOT NULL DEFAULT ''",
+  );
+}
+
+const ambassadorColumns = new Set(
+  db.prepare("PRAGMA table_info(ambassadors)").all().map((column) => column.name),
+);
+if (!ambassadorColumns.has("year_of_study")) {
+  db.exec(
+    "ALTER TABLE ambassadors ADD COLUMN year_of_study TEXT NOT NULL DEFAULT ''",
   );
 }
 

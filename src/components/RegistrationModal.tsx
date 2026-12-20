@@ -70,6 +70,7 @@ function memberFromAccount(account: AuthAccount | null): MemberInput {
     mail: account?.email ?? "",
     department: account?.department ?? "",
     college: account?.college ?? "",
+    yearOfStudy: account?.yearOfStudy ?? "",
   };
 }
 
@@ -391,8 +392,9 @@ export function RegistrationModal({
               <p>
                 Enter your team name and member details below. Each team can
                 consist of 1 to 3 members. Member 1 must be the Team Leader,
-                while Members 2 and 3 are optional. Please ensure all required
-                fields are completed before proceeding.
+                while Members 2 and 3 are optional. Your leader details are
+                filled in from your profile. Please ensure all required fields
+                are completed before proceeding.
               </p>
             )}
             {phase === "qr" && (
@@ -551,9 +553,16 @@ export function RegistrationModal({
                   </p>
                 )}
 
+                {account && (
+                  <p className="registration-form__hint">
+                    Team leader details are taken from your profile.
+                  </p>
+                )}
+
                 {members.map((member, index) => {
                   const isLeader = index === 0;
                   const isRequired = isLeader || memberHasContent(member);
+                  const profileLocked = isLeader && Boolean(account);
 
                   return (
                     <fieldset
@@ -580,7 +589,7 @@ export function RegistrationModal({
                             maxLength={255}
                             required={isRequired}
                             autoComplete={isLeader ? "name" : "off"}
-                            disabled={fieldsDisabled}
+                            disabled={fieldsDisabled || profileLocked}
                           />
                         </label>
                         <label className="registration-team-member__field--third">
@@ -601,7 +610,7 @@ export function RegistrationModal({
                             required={isRequired}
                             title="Enter a 10 digit mobile number"
                             autoComplete={isLeader ? "tel" : "off"}
-                            disabled={fieldsDisabled}
+                            disabled={fieldsDisabled || profileLocked}
                           />
                         </label>
                         <label className="registration-team-member__field--third">
@@ -615,7 +624,7 @@ export function RegistrationModal({
                             }
                             required={isRequired}
                             autoComplete={isLeader ? "email" : "off"}
-                            disabled={fieldsDisabled}
+                            disabled={fieldsDisabled || profileLocked}
                           />
                         </label>
                         <label className="registration-team-member__field--half">
@@ -633,7 +642,7 @@ export function RegistrationModal({
                             maxLength={255}
                             required={isRequired}
                             autoComplete="off"
-                            disabled={fieldsDisabled}
+                            disabled={fieldsDisabled || profileLocked}
                           />
                         </label>
                         <label className="registration-team-member__field--half">
@@ -647,7 +656,7 @@ export function RegistrationModal({
                             maxLength={255}
                             required={isRequired}
                             autoComplete={isLeader ? "organization" : "off"}
-                            disabled={fieldsDisabled}
+                            disabled={fieldsDisabled || profileLocked}
                           />
                         </label>
                         <label className="registration-team-member__field--half">
@@ -662,7 +671,7 @@ export function RegistrationModal({
                               )
                             }
                             required={isRequired}
-                            disabled={fieldsDisabled}
+                            disabled={fieldsDisabled || profileLocked}
                           >
                             <option value="">Select year</option>
                             <option value="first">First</option>

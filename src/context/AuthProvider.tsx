@@ -48,6 +48,8 @@ function readStoredSession(): AuthSession | null {
           department:
             typeof account.department === "string" ? account.department : "",
           college: typeof account.college === "string" ? account.college : "",
+          yearOfStudy:
+            typeof account.yearOfStudy === "string" ? account.yearOfStudy : "",
           createdAt:
             typeof account.createdAt === "string"
               ? account.createdAt

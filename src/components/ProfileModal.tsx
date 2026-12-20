@@ -6,6 +6,14 @@ type ProfileModalProps = {
   onClose: () => void;
 };
 
+const YEAR_OF_STUDY_LABELS: Record<string, string> = {
+  first: "First",
+  second: "Second",
+  third: "Third",
+  fourth: "Fourth",
+  others: "Others",
+};
+
 export function ProfileModal({ onClose }: ProfileModalProps) {
   const { account } = useAuth();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -68,6 +76,26 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
           <div>
             <dt>Username</dt>
             <dd>{account.email}</dd>
+          </div>
+          <div>
+            <dt>Mobile number</dt>
+            <dd>{account.mobileNumber || "—"}</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd>{account.department || "—"}</dd>
+          </div>
+          <div>
+            <dt>College</dt>
+            <dd>{account.college || "—"}</dd>
+          </div>
+          <div>
+            <dt>Year of study</dt>
+            <dd>
+              {YEAR_OF_STUDY_LABELS[account.yearOfStudy] ||
+                account.yearOfStudy ||
+                "—"}
+            </dd>
           </div>
         </dl>
       </div>

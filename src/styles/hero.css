@@ -326,15 +326,24 @@ main {
 }
 
 .hero-actions {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
   gap: 10px;
   transform: translateY(0px);
 }
 
+.hero-actions > .hero-join,
+.hero-actions > .hero-ambassador {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 74px;
+  padding: 16px 18px;
+  justify-content: space-between;
+}
+
 .hero-ambassador {
-  padding: 13px 18px;
   border-color: var(--lime);
   background: transparent;
   color: var(--lime);
@@ -653,13 +662,10 @@ main {
 
   .hero-actions {
     width: 100%;
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: 1fr;
   }
 
   .hero-ambassador {
-    width: 100%;
-    justify-content: space-between;
     font-size: 0.65rem;
   }
 
