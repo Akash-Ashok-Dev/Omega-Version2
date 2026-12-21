@@ -572,7 +572,7 @@ main {
 
   .hero-controls {
     margin-top: 0;
-    transform: translateY(200px);
+    transform: none;
   }
 
   .hero-actions {
@@ -624,7 +624,7 @@ main {
   }
 
   .hero-title {
-    font-size: clamp(3.2rem, 17vw, 5.6rem);
+    font-size: clamp(2.8rem, min(17vw, 8svh), 5.6rem);
     text-shadow: 2px 2px 0 #5a4a00, 4px 4px 0 var(--lime);
   }
 
@@ -713,15 +713,22 @@ main {
   }
 
   .hero-pin {
-    padding: 96px 5vw 20px;
+    padding: clamp(84px, 15svh, 104px) 5vw clamp(12px, 2.4svh, 20px);
   }
 
   .hero-copy {
-    gap: 10px;
+    gap: clamp(5px, 1.25svh, 10px);
   }
 
   .hero-scroll {
     display: none;
+  }
+
+  .hero-actions > .hero-join,
+  .hero-actions > .hero-ambassador {
+    height: clamp(44px, 7svh, 55px);
+    padding: 10px 14px;
+    font-size: clamp(0.58rem, 2.6vw, 0.7rem);
   }
 }
 
