@@ -289,7 +289,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
           ) : (
             <form className="registration-form" onSubmit={handleSubmit}>
               <div className="ambassador-rules">
-                <p className="eyebrow">AMBASSADOR RULES</p>
+                <p className="eyebrow">AMBASSADOR GUIDELINES</p>
                 <div className="ambassador-prize" aria-label={`Prize pool ${AMBASSADOR_PRIZE_POOL}`}>
                   <span className="ambassador-prize__label">PRIZE POOL</span>
                   <strong className="ambassador-prize__value">{AMBASSADOR_PRIZE_POOL}</strong>
@@ -313,7 +313,7 @@ export function AmbassadorModal({ onClose }: AmbassadorModalProps) {
                     required
                     disabled={submitting}
                   />
-                  <span>I have read and agree to the ambassador rules.</span>
+                  <span>I have read and agree to the ambassador guidelines.</span>
                 </label>
               </div>
               <label>

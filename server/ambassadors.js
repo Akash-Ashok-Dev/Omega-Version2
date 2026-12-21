@@ -4,7 +4,7 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_LETTERS = 3;
 const DEPARTMENT_LETTERS = 2;
 const SUFFIX_LENGTH = 3;
-export const AMBASSADOR_MIN_TEAMS = 6;
+export const AMBASSADOR_MIN_TEAMS = 5;
 
 const MEC_COLLEGE_ALIASES = new Set([
   "mec",
@@ -39,11 +39,15 @@ export function countsTowardAmbassador(teamCollege) {
 export const AMBASSADOR_PRIZE_POOL = "₹6,000";
 
 export const AMBASSADOR_RULES = [
-  `Prize pool of ${AMBASSADOR_PRIZE_POOL} for campus ambassadors.`,
-  "Register more than 5 teams to be eligible for ambassador rewards/recognition.",
-  "If you are from MEC (Model Engineering College), only teams registered from outside MEC will be counted.",
-  "Teams from MEC (Model Engineering College, including similar name formats) will not be counted toward an ambassador's total, even if they submit the ambassador code.",
-  "The decision of the organizing team is final and binding on all participants, and no correspondence or appeals will be entertained.",
+  "Open to college and university students across India.",
+  "Campus ambassador registration is free.",
+  "Promote Omega in your college and campus community.",
+  "Share updates and encourage registrations and participation.",
+  "Represent Omega and connect the festival with your campus.",
+  "Your leaderboard ranking reflects the counted teams registered with your ambassador code.",
+  `A prize pool of ${AMBASSADOR_PRIZE_POOL} is available for campus ambassadors.`,
+  "Bring at least 5 counted teams to qualify for ambassador rewards and recognition.",
+  "For ambassadors from MEC (Model Engineering College), only teams from outside MEC count toward eligibility.",
 ];
 
 function lettersOnly(value) {
