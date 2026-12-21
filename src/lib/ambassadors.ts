@@ -17,7 +17,7 @@ export type AmbassadorTeam = {
   college?: string;
   eventTitle: string;
   passTitle: string;
-  paymentStatus: "PENDING" | "SUCCESS" | "FAILED";
+  paymentStatus: "INCOMPLETE" | "PENDING" | "SUCCESS" | "FAILED";
   createdAt: string;
   counted?: boolean;
 };
@@ -41,6 +41,7 @@ export type AmbassadorDashboard = {
     total: number;
     success: number;
     pending: number;
+    incomplete: number;
     failed: number;
     eligible?: boolean;
   };

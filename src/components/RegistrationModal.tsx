@@ -304,6 +304,10 @@ export function RegistrationModal({
         current
           ? {
               ...current,
+              paymentStatus:
+                typeof body?.paymentStatus === "string"
+                  ? body.paymentStatus
+                  : "PENDING",
               whatsappGroupUrl:
                 typeof body?.whatsappGroupUrl === "string" &&
                 body.whatsappGroupUrl

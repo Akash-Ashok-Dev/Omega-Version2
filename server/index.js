@@ -125,7 +125,12 @@ if (!process.env.ADMIN_TOKEN?.trim()) {
 const ALLOWED_EVENTS = new Set(["Line Follower", "Maze Solver"]);
 const ALLOWED_EVENT_IDS = new Set(["line-follower", "maze-solver"]);
 const ALLOWED_PASS_TYPES = new Set(["RAS", "IEEE", "Non-IEEE"]);
-const PAYMENT_STATUSES = new Set(["PENDING", "SUCCESS", "FAILED"]);
+const PAYMENT_STATUSES = new Set([
+  "INCOMPLETE",
+  "PENDING",
+  "SUCCESS",
+  "FAILED",
+]);
 const MAX_TEAM_MEMBERS = 3;
 const MAX_MEMBERSHIP_ID_LENGTH = 100;
 const MIN_PASSWORD_LENGTH = 8;
@@ -154,7 +159,7 @@ const insertRegistration = db.prepare(`
     id, team_name, name, mobile_number, mail, department, college,
     ambassador_code, event_title, pass_title, payment_status,
     ticket_token, short_code, event_id, user_id
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INCOMPLETE', ?, ?, ?, ?)
 `);
 
 const insertTeamMember = db.prepare(`
@@ -210,7 +215,13 @@ const updatePaymentStatus = db.prepare(`
 `);
 
 const updateTransactionId = db.prepare(`
-  UPDATE registrations SET transaction_id = ? WHERE id = ?
+  UPDATE registrations
+  SET transaction_id = ?,
+      payment_status = CASE
+        WHEN payment_status IN ('INCOMPLETE', 'PENDING') THEN 'PENDING'
+        ELSE payment_status
+      END
+  WHERE id = ?
 `);
 
 const insertAccount = db.prepare(`
@@ -467,7 +478,14 @@ function toPublicAmbassador(ambassador) {
 
 function ambassadorStatsForCode(code) {
   const rows = selectAmbassadorReferrals.all(code);
-  const stats = { total: 0, success: 0, pending: 0, failed: 0, eligible: false };
+  const stats = {
+    total: 0,
+    success: 0,
+    pending: 0,
+    incomplete: 0,
+    failed: 0,
+    eligible: false,
+  };
   const teams = [];
 
   for (const row of rows) {
@@ -476,6 +494,7 @@ function ambassadorStatsForCode(code) {
       stats.total += 1;
       if (row.payment_status === "SUCCESS") stats.success += 1;
       else if (row.payment_status === "PENDING") stats.pending += 1;
+      else if (row.payment_status === "INCOMPLETE") stats.incomplete += 1;
       else if (row.payment_status === "FAILED") stats.failed += 1;
     }
     teams.push({
@@ -1332,7 +1351,14 @@ app.get("/api/ambassador/dashboard", (req, res) => {
       ambassador: null,
       rules: AMBASSADOR_RULES,
       minTeams: AMBASSADOR_MIN_TEAMS,
-      stats: { total: 0, success: 0, pending: 0, failed: 0, eligible: false },
+      stats: {
+        total: 0,
+        success: 0,
+        pending: 0,
+        incomplete: 0,
+        failed: 0,
+        eligible: false,
+      },
       teams: [],
       leaderboard: [],
     });
@@ -1519,7 +1545,7 @@ app.post("/api/register", registerRateLimit, (req, res) => {
 
   return res.status(201).json({
     id,
-    paymentStatus: "PENDING",
+    paymentStatus: "INCOMPLETE",
     googleFormUrl,
     paymentQrValue,
     whatsappGroupUrl: whatsappGroupUrlFor(data.eventTitle),
@@ -1556,11 +1582,12 @@ app.post(
     }
 
     updateTransactionId.run(transactionId, registration.id);
+    const updated = selectRegistration.get(registration.id);
 
     return res.json({
       id: registration.id,
       transactionId,
-      paymentStatus: registration.payment_status,
+      paymentStatus: updated?.payment_status ?? "PENDING",
       whatsappGroupUrl: whatsappGroupUrlFor(registration.event_title),
     });
   },
@@ -1819,7 +1846,7 @@ app.get("/api/registrations", (req, res) => {
     membersByRegistration.set(member.registration_id, list);
   }
 
-  const summary = { PENDING: 0, SUCCESS: 0, FAILED: 0 };
+  const summary = { INCOMPLETE: 0, PENDING: 0, SUCCESS: 0, FAILED: 0 };
   for (const row of countByStatus.all()) {
     summary[row.status] = Number(row.count);
   }
@@ -1871,7 +1898,7 @@ app.patch("/api/registrations/:id", async (req, res) => {
   const paymentStatus = asString(req.body?.paymentStatus).toUpperCase();
   if (!PAYMENT_STATUSES.has(paymentStatus)) {
     return res.status(400).json({
-      error: "paymentStatus must be PENDING, SUCCESS, or FAILED.",
+      error: "paymentStatus must be INCOMPLETE, PENDING, SUCCESS, or FAILED.",
     });
   }
 

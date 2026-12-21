@@ -17,6 +17,7 @@ import { formatTicketDate } from "@/lib/tickets";
 const STATUS_LABELS = {
   SUCCESS: { label: "ACCEPTED", className: "is-accepted" },
   PENDING: { label: "PENDING", className: "is-pending" },
+  INCOMPLETE: { label: "INCOMPLETE", className: "is-incomplete" },
   FAILED: { label: "PAYMENT FAILED", className: "is-failed" },
 } as const;
 
@@ -217,6 +218,10 @@ function AmbassadorDashboardContent() {
                   <div className="ambassador-stat is-pending">
                     <span>PENDING</span>
                     <strong>{data.stats.pending}</strong>
+                  </div>
+                  <div className="ambassador-stat is-incomplete">
+                    <span>INCOMPLETE</span>
+                    <strong>{data.stats.incomplete}</strong>
                   </div>
                   <div className="ambassador-stat is-failed">
                     <span>PAYMENT FAILED</span>

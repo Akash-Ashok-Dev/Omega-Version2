@@ -15,7 +15,7 @@ type DashboardRegistration = {
   name: string;
   eventTitle: string;
   passTitle: string;
-  paymentStatus: "PENDING" | "SUCCESS" | "FAILED";
+  paymentStatus: "INCOMPLETE" | "PENDING" | "SUCCESS" | "FAILED";
   ticketToken: string;
   shortCode: string;
   ticketAvailable: boolean;
@@ -33,6 +33,7 @@ type DashboardResponse = {
 const STATUS_LABELS = {
   SUCCESS: { label: "ACCEPTED", className: "is-accepted" },
   PENDING: { label: "PENDING", className: "is-pending" },
+  INCOMPLETE: { label: "INCOMPLETE", className: "is-incomplete" },
   FAILED: { label: "PAYMENT FAILED", className: "is-failed" },
 } as const;
 
@@ -271,14 +272,18 @@ function DashboardContent() {
                         ) : (
                           <>
                             <h3>
-                              {registration.paymentStatus === "PENDING"
-                                ? "Ticket pending verification."
-                                : "Ticket unavailable."}
+                              {registration.paymentStatus === "INCOMPLETE"
+                                ? "Registration incomplete."
+                                : registration.paymentStatus === "PENDING"
+                                  ? "Ticket pending verification."
+                                  : "Ticket unavailable."}
                             </h3>
                             <p>
-                              {registration.paymentStatus === "PENDING"
-                                ? "Your ticket will appear here once the organizers verify your payment."
-                                : "Your payment could not be confirmed. Please contact the organizers for help."}
+                              {registration.paymentStatus === "INCOMPLETE"
+                                ? "Submit your transaction ID to complete your registration."
+                                : registration.paymentStatus === "PENDING"
+                                  ? "Your ticket will appear here once the organizers verify your payment."
+                                  : "Your payment could not be confirmed. Please contact the organizers for help."}
                             </p>
                           </>
                         )}

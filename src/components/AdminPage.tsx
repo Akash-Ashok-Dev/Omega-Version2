@@ -14,7 +14,7 @@ import { formatTicketDate } from "@/lib/tickets";
 
 const CheckInScanner = lazy(() => import("@/components/CheckInScanner"));
 
-type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED";
+type PaymentStatus = "INCOMPLETE" | "PENDING" | "SUCCESS" | "FAILED";
 
 type TeamMember = {
   id: string;
@@ -94,6 +94,7 @@ type AmbassadorRecord = {
     total: number;
     success: number;
     pending: number;
+    incomplete: number;
     failed: number;
     eligible: boolean;
   };
@@ -124,10 +125,15 @@ type ListResponse = {
 };
 
 const TOKEN_KEY = "omega-admin-token";
-const STATUSES = ["ALL", "PENDING", "SUCCESS", "FAILED"] as const;
+const STATUSES = ["ALL", "INCOMPLETE", "PENDING", "SUCCESS", "FAILED"] as const;
 type StatusFilter = (typeof STATUSES)[number];
 
-const EMPTY_SUMMARY: Summary = { PENDING: 0, SUCCESS: 0, FAILED: 0 };
+const EMPTY_SUMMARY: Summary = {
+  INCOMPLETE: 0,
+  PENDING: 0,
+  SUCCESS: 0,
+  FAILED: 0,
+};
 const EMPTY_CHECK_IN: CheckInSummary = { total: 0, checkedIn: 0 };
 const EMPTY_DIETARY_SUMMARY: DietarySummary = { veg: 0, nonVeg: 0, fasting: 0 };
 
@@ -139,7 +145,7 @@ const PASS_ORDER = EVENTS.flatMap((event) =>
 );
 
 function summarize(records: Registration[]): Summary {
-  const result: Summary = { PENDING: 0, SUCCESS: 0, FAILED: 0 };
+  const result: Summary = { INCOMPLETE: 0, PENDING: 0, SUCCESS: 0, FAILED: 0 };
   for (const record of records) {
     result[record.paymentStatus] += 1;
   }
@@ -195,7 +201,12 @@ function groupByPass(records: Registration[]) {
   return { groups: Array.from(groups.values()), unassigned };
 }
 
-const PAYMENT_STATUS_ORDER = ["PENDING", "SUCCESS", "FAILED"] as const;
+const PAYMENT_STATUS_ORDER = [
+  "INCOMPLETE",
+  "PENDING",
+  "SUCCESS",
+  "FAILED",
+] as const;
 
 type StatusGroupProps = {
   status: PaymentStatus;
@@ -425,6 +436,7 @@ function PassSection({
 }: PassSectionProps) {
   const stats = summarize(records);
   const grouped: Record<PaymentStatus, Registration[]> = {
+    INCOMPLETE: [],
     PENDING: [],
     SUCCESS: [],
     FAILED: [],
@@ -449,6 +461,10 @@ function PassSection({
           <span>
             <small>TOTAL</small>
             <strong>{records.length}</strong>
+          </span>
+          <span>
+            <small>INCOMPLETE</small>
+            <strong>{stats.INCOMPLETE}</strong>
           </span>
           <span>
             <small>PENDING</small>
@@ -502,6 +518,7 @@ function UnassignedSection({
   onToggleRow,
 }: UnassignedSectionProps) {
   const grouped: Record<PaymentStatus, Registration[]> = {
+    INCOMPLETE: [],
     PENDING: [],
     SUCCESS: [],
     FAILED: [],
@@ -910,7 +927,11 @@ export function AdminPage() {
     );
   }
 
-  const total = summary.PENDING + summary.SUCCESS + summary.FAILED;
+  const total =
+    summary.INCOMPLETE +
+    summary.PENDING +
+    summary.SUCCESS +
+    summary.FAILED;
   const { groups, unassigned } = groupByPass(records);
 
   return (
@@ -1122,6 +1143,9 @@ export function AdminPage() {
                         <div className="admin-ambassador__summary">
                           <span>CONFIRMED {ambassador.stats.success}</span>
                           <span>PENDING {ambassador.stats.pending}</span>
+                          <span>
+                            INCOMPLETE {ambassador.stats.incomplete}
+                          </span>
                           <span>FAILED {ambassador.stats.failed}</span>
                           <span>
                             {ambassador.stats.eligible
@@ -1148,7 +1172,9 @@ export function AdminPage() {
                                     ? "is-accepted"
                                     : team.paymentStatus === "PENDING"
                                       ? "is-pending"
-                                      : "is-failed"
+                                      : team.paymentStatus === "INCOMPLETE"
+                                        ? "is-incomplete"
+                                        : "is-failed"
                                 }`}>
                                   {team.paymentStatus}
                                 </span>
@@ -1182,6 +1208,10 @@ export function AdminPage() {
                 <article className="admin-stat">
                   <small>TOTAL</small>
                   <strong>{total}</strong>
+                </article>
+                <article className="admin-stat">
+                  <small>INCOMPLETE</small>
+                  <strong>{summary.INCOMPLETE}</strong>
                 </article>
                 <article className="admin-stat">
                   <small>PENDING</small>
