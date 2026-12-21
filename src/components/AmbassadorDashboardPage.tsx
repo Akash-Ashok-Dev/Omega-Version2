@@ -230,8 +230,8 @@ function AmbassadorDashboardContent() {
                 </div>
                 <p className={`ambassador-eligibility ${eligible ? "is-eligible" : "is-pending"}`}>
                   {eligible
-                    ? `Eligible: you have ${data.stats.total} counted team${data.stats.total === 1 ? "" : "s"} (more than 5).`
-                    : `Not eligible yet: ${teamsNeeded} more counted team${teamsNeeded === 1 ? "" : "s"} needed (more than 5 required).`}
+                    ? `Eligible: you have ${data.stats.total} counted team${data.stats.total === 1 ? "" : "s"} (minimum ${minTeams}).`
+                    : `Not eligible yet: ${teamsNeeded} more counted team${teamsNeeded === 1 ? "" : "s"} needed (minimum ${minTeams} required).`}
                 </p>
                 <p className="ambassador-note">
                   MEC teams are not counted for MEC ambassadors. Only teams from outside MEC count.
@@ -241,8 +241,8 @@ function AmbassadorDashboardContent() {
               <section className="dashboard-card ambassador-rules-card">
                 <header className="dashboard-card__head">
                   <div>
-                    <p className="eyebrow">RULES / ELIGIBILITY</p>
-                    <h2>Ambassador rules</h2>
+                    <p className="eyebrow">GUIDELINES / ELIGIBILITY</p>
+                    <h2>Ambassador guidelines</h2>
                   </div>
                 </header>
                 <div className="ambassador-prize ambassador-prize--dashboard" aria-label={`Prize pool ${AMBASSADOR_PRIZE_POOL}`}>
