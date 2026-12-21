@@ -18,35 +18,37 @@ const journalMode =
     ? "WAL"
     : "DELETE";
 
+const REGISTRATION_COLUMNS = `
+  id TEXT PRIMARY KEY,
+  team_name TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL,
+  mobile_number TEXT NOT NULL,
+  mail TEXT NOT NULL,
+  department TEXT NOT NULL,
+  college TEXT NOT NULL,
+  ambassador_code TEXT,
+  event_title TEXT NOT NULL DEFAULT '',
+  pass_title TEXT NOT NULL,
+  payment_status TEXT NOT NULL DEFAULT 'INCOMPLETE'
+    CHECK (payment_status IN ('INCOMPLETE', 'PENDING', 'SUCCESS', 'FAILED')),
+  order_id TEXT,
+  transaction_id TEXT,
+  ticket_token TEXT,
+  short_code TEXT,
+  event_id TEXT NOT NULL DEFAULT '',
+  user_id TEXT,
+  checked_in INTEGER NOT NULL DEFAULT 0,
+  checked_in_at TEXT,
+  checked_in_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+`;
+
 db.exec(`
   PRAGMA journal_mode = ${journalMode};
   PRAGMA busy_timeout = 5000;
   PRAGMA foreign_keys = ON;
 
-  CREATE TABLE IF NOT EXISTS registrations (
-    id TEXT PRIMARY KEY,
-    team_name TEXT NOT NULL DEFAULT '',
-    name TEXT NOT NULL,
-    mobile_number TEXT NOT NULL,
-    mail TEXT NOT NULL,
-    department TEXT NOT NULL,
-    college TEXT NOT NULL,
-    ambassador_code TEXT,
-    event_title TEXT NOT NULL DEFAULT '',
-    pass_title TEXT NOT NULL,
-    payment_status TEXT NOT NULL DEFAULT 'PENDING'
-      CHECK (payment_status IN ('PENDING', 'SUCCESS', 'FAILED')),
-    order_id TEXT,
-    transaction_id TEXT,
-    ticket_token TEXT,
-    short_code TEXT,
-    event_id TEXT NOT NULL DEFAULT '',
-    user_id TEXT,
-    checked_in INTEGER NOT NULL DEFAULT 0,
-    checked_in_at TEXT,
-    checked_in_by TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+  CREATE TABLE IF NOT EXISTS registrations (${REGISTRATION_COLUMNS});
 
   CREATE TABLE IF NOT EXISTS team_members (
     id TEXT PRIMARY KEY,
@@ -270,6 +272,56 @@ addRegistrationColumn("user_id", "TEXT");
 addRegistrationColumn("checked_in", "INTEGER NOT NULL DEFAULT 0");
 addRegistrationColumn("checked_in_at", "TEXT");
 addRegistrationColumn("checked_in_by", "TEXT");
+
+const registrationTableSql =
+  db
+    .prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'registrations'",
+    )
+    .get()?.sql ?? "";
+
+if (!registrationTableSql.includes("'INCOMPLETE'")) {
+  db.exec("PRAGMA foreign_keys = OFF");
+  db.exec("BEGIN");
+  try {
+    db.exec(`
+      CREATE TABLE registrations_migrated (${REGISTRATION_COLUMNS});
+
+      INSERT INTO registrations_migrated (
+        id, team_name, name, mobile_number, mail, department, college,
+        ambassador_code, event_title, pass_title, payment_status, order_id,
+        transaction_id, ticket_token, short_code, event_id, user_id,
+        checked_in, checked_in_at, checked_in_by, created_at
+      )
+      SELECT
+        id, team_name, name, mobile_number, mail, department, college,
+        ambassador_code, event_title, pass_title,
+        CASE
+          WHEN payment_status = 'PENDING'
+            AND (transaction_id IS NULL OR transaction_id = '')
+          THEN 'INCOMPLETE'
+          ELSE payment_status
+        END,
+        order_id, transaction_id, ticket_token, short_code, event_id, user_id,
+        checked_in, checked_in_at, checked_in_by, created_at
+      FROM registrations;
+
+      DROP TABLE registrations;
+      ALTER TABLE registrations_migrated RENAME TO registrations;
+
+      CREATE INDEX registrations_mail_idx ON registrations (mail);
+      CREATE INDEX registrations_status_idx ON registrations (payment_status);
+      CREATE INDEX registrations_ambassador_code_idx
+        ON registrations (ambassador_code);
+    `);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
+  }
+}
 
 const ticketRows = db
   .prepare(

@@ -133,6 +133,12 @@
   color: #ffce63;
 }
 
+.dashboard-status.is-incomplete {
+  border-color: #a9b4c2;
+  background: rgba(169, 180, 194, 0.12);
+  color: #c3ccd8;
+}
+
 .dashboard-status.is-failed {
   border-color: #ff6b5e;
   background: rgba(255, 107, 94, 0.12);
@@ -304,6 +310,10 @@
 
 .ambassador-stat.is-pending strong {
   color: #ffce63;
+}
+
+.ambassador-stat.is-incomplete strong {
+  color: #c3ccd8;
 }
 
 .ambassador-stat.is-failed strong {

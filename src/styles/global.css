@@ -4342,6 +4342,11 @@ a.win__desk-row:hover b {
   background: rgba(125, 255, 155, 0.1);
 }
 
+.admin-badge--INCOMPLETE {
+  color: #c3ccd8;
+  background: rgba(169, 180, 194, 0.1);
+}
+
 .admin-badge--FAILED {
   color: #ff8a80;
   background: rgba(255, 138, 128, 0.1);
@@ -4564,6 +4569,10 @@ a.win__desk-row:hover b {
 
 .admin-status-group--SUCCESS .admin-table-wrap {
   box-shadow: inset 3px 0 0 #7dff9b;
+}
+
+.admin-status-group--INCOMPLETE .admin-table-wrap {
+  box-shadow: inset 3px 0 0 #a9b4c2;
 }
 
 .admin-status-group--FAILED .admin-table-wrap {
