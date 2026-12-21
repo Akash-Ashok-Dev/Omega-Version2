@@ -1,7 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { apiUrl } from "@/lib/api";
 import { normalizeAmbassadorCode } from "@/lib/ambassadors";
+import {
+  clearRegistrationDraft,
+  readRegistrationDraft,
+  writeRegistrationDraft,
+  type DraftMember,
+  type DraftPhase,
+  type DraftRegistrationResult,
+} from "@/lib/registrationDraft";
 import { useAuth, type AuthAccount } from "@/context/auth";
 
 type RegistrationModalProps = {
@@ -10,21 +24,7 @@ type RegistrationModalProps = {
   onClose: () => void;
 };
 
-type RegistrationResponse = {
-  id: string;
-  paymentStatus: string;
-  googleFormUrl: string;
-  paymentQrValue: string;
-  whatsappGroupUrl: string;
-  registration: {
-    teamName: string;
-    name: string;
-    mail: string;
-    eventTitle: string;
-    passTitle: string;
-    memberCount: number;
-  };
-};
+type RegistrationResponse = DraftRegistrationResult;
 
 type Phase =
   | "form"
@@ -34,18 +34,8 @@ type Phase =
   | "saving"
   | "success";
 
-type MemberField =
-  | "name"
-  | "mobileNumber"
-  | "mail"
-  | "department"
-  | "college"
-  | "yearOfStudy"
-  | "rasId"
-  | "ieeeId"
-  | "foodPreference"
-  | "fasting";
-type MemberInput = Record<MemberField, string>;
+type MemberField = keyof DraftMember;
+type MemberInput = DraftMember;
 
 const TEAM_SIZE = 3;
 const EMPTY_MEMBER: MemberInput = {
@@ -98,16 +88,35 @@ export function RegistrationModal({
   const closeRef = useRef<HTMLButtonElement>(null);
   const { account, token, authOpen, openAuth } = useAuth();
   const isLocked = !account;
-  const [phase, setPhase] = useState<Phase>("form");
+  const [draft] = useState(() => {
+    const stored = readRegistrationDraft();
+    if (!stored) return null;
+    if (stored.eventTitle !== eventTitle || stored.passTitle !== passTitle) {
+      return null;
+    }
+    if (stored.accountId && stored.accountId !== account?.id) return null;
+    return stored;
+  });
+  const [phase, setPhase] = useState<Phase>(draft?.phase ?? "form");
   const [error, setError] = useState("");
-  const [result, setResult] = useState<RegistrationResponse | null>(null);
-  const [teamName, setTeamName] = useState("");
-  const [ambassadorCode, setAmbassadorCode] = useState("");
-  const [transactionId, setTransactionId] = useState("");
-  const [members, setMembers] = useState<MemberInput[]>(() => [
-    memberFromAccount(account),
-    ...Array.from({ length: TEAM_SIZE - 1 }, () => ({ ...EMPTY_MEMBER })),
-  ]);
+  const [result, setResult] = useState<RegistrationResponse | null>(
+    draft?.result ?? null,
+  );
+  const [teamName, setTeamName] = useState(draft?.teamName ?? "");
+  const [ambassadorCode, setAmbassadorCode] = useState(
+    draft?.ambassadorCode ?? "",
+  );
+  const [transactionId, setTransactionId] = useState(
+    draft?.transactionId ?? "",
+  );
+  const [touched, setTouched] = useState(draft?.touched ?? false);
+  const [members, setMembers] = useState<MemberInput[]>(() => {
+    const saved = draft?.members ?? [];
+    return Array.from({ length: TEAM_SIZE }, (_, index) => ({
+      ...(index === 0 ? memberFromAccount(account) : { ...EMPTY_MEMBER }),
+      ...(saved[index] ?? {}),
+    }));
+  });
   const appliedAccountId = useRef<string | null>(account?.id ?? null);
 
   const isSaving = phase === "saving";
@@ -119,6 +128,47 @@ export function RegistrationModal({
   const hasMembershipId =
     !membershipField ||
     members.some((member) => member[membershipField].trim());
+
+  const persistedPhase: DraftPhase =
+    phase === "submitting"
+      ? "form"
+      : phase === "saving"
+        ? "transaction"
+        : phase;
+  const shouldPersist = touched || persistedPhase !== "form" || Boolean(result);
+
+  useEffect(() => {
+    if (!account || !shouldPersist) return;
+    writeRegistrationDraft({
+      eventTitle,
+      passTitle,
+      phase: persistedPhase,
+      teamName,
+      ambassadorCode,
+      transactionId,
+      members,
+      result,
+      accountId: account.id,
+      touched,
+    });
+  }, [
+    account,
+    ambassadorCode,
+    eventTitle,
+    members,
+    passTitle,
+    persistedPhase,
+    result,
+    shouldPersist,
+    teamName,
+    touched,
+    transactionId,
+  ]);
+
+  const handleClose = useCallback(() => {
+    if (draft && !shouldPersist) clearRegistrationDraft();
+    onClose();
+  }, [draft, onClose, shouldPersist]);
 
   useEffect(() => {
     if (!account) {
@@ -144,7 +194,7 @@ export function RegistrationModal({
       if (authOpen) return;
 
       if (event.key === "Escape") {
-        onClose();
+        handleClose();
         return;
       }
 
@@ -174,9 +224,10 @@ export function RegistrationModal({
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [authOpen, onClose]);
+  }, [authOpen, handleClose]);
 
   function updateMember(index: number, field: MemberField, value: string) {
+    setTouched(true);
     setMembers((current) =>
       current.map((member, memberIndex) =>
         memberIndex === index ? { ...member, [field]: value } : member,
@@ -248,6 +299,7 @@ export function RegistrationModal({
 
       const next = body as RegistrationResponse;
       setResult(next);
+      setTouched(true);
       setPhase("qr");
     } catch (caught) {
       setPhase("form");
@@ -316,6 +368,7 @@ export function RegistrationModal({
             }
           : current,
       );
+      setTouched(true);
       setPhase("success");
     } catch (caught) {
       setPhase("transaction");
@@ -341,7 +394,7 @@ export function RegistrationModal({
       className="registration-modal"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) handleClose();
       }}
     >
       <div
@@ -354,7 +407,7 @@ export function RegistrationModal({
         <button
           className="registration-modal__close"
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           ref={closeRef}
           aria-label="Close registration form"
         >
@@ -458,6 +511,7 @@ export function RegistrationModal({
                   type="button"
                   onClick={() => {
                     setError("");
+                    setTouched(true);
                     setPhase("transaction");
                   }}
                 >
@@ -477,7 +531,10 @@ export function RegistrationModal({
                 <input
                   type="text"
                   value={transactionId}
-                  onChange={(event) => setTransactionId(event.target.value)}
+                  onChange={(event) => {
+                    setTransactionId(event.target.value);
+                    setTouched(true);
+                  }}
                   minLength={4}
                   maxLength={100}
                   pattern="[A-Za-z0-9._/-]{4,100}"
@@ -541,7 +598,10 @@ export function RegistrationModal({
                   <input
                     type="text"
                     value={teamName}
-                    onChange={(event) => setTeamName(event.target.value)}
+                    onChange={(event) => {
+                      setTeamName(event.target.value);
+                      setTouched(true);
+                    }}
                     maxLength={255}
                     required
                     autoComplete="organization"
@@ -756,9 +816,12 @@ export function RegistrationModal({
                     name="ambassadorCode"
                     type="text"
                     value={ambassadorCode}
-                    onChange={(event) =>
-                      setAmbassadorCode(normalizeAmbassadorCode(event.target.value))
-                    }
+                    onChange={(event) => {
+                      setAmbassadorCode(
+                        normalizeAmbassadorCode(event.target.value),
+                      );
+                      setTouched(true);
+                    }}
                     pattern="[A-Z0-9]{8}"
                     maxLength={8}
                     placeholder="e.g. AKAC7K2Q"

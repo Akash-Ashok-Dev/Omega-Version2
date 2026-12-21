@@ -1,15 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { PASSES, PASSES_TYPE } from "@/data/site";
 import { Reveal } from "@/components/Reveal";
 import { RegistrationModal } from "@/components/RegistrationModal";
 import { SectionHead } from "@/components/SectionHead";
+import { useAuth } from "@/context/auth";
+import {
+  clearRegistrationDraft,
+  readRegistrationDraft,
+  registrationDraftHasProgress,
+} from "@/lib/registrationDraft";
 
 export function Passes() {
+  const { account } = useAuth();
   const [selectedPass, setSelectedPass] = useState<{
     eventTitle: string;
     passTitle: string;
-  } | null>(null);
+  } | null>(() => {
+    const draft = readRegistrationDraft();
+    if (!draft || !account) return null;
+    if (draft.accountId && draft.accountId !== account.id) return null;
+    if (!registrationDraftHasProgress(draft)) return null;
+    return { eventTitle: draft.eventTitle, passTitle: draft.passTitle };
+  });
+
+  useEffect(() => {
+    if (!account) return;
+    const draft = readRegistrationDraft();
+    if (draft?.accountId && draft.accountId !== account.id) {
+      clearRegistrationDraft();
+    }
+  }, [account]);
 
   return (
     <>
