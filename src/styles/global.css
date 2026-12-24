@@ -4460,6 +4460,10 @@ a.win__desk-row:hover b {
   font: 0.68rem/1.5 "DM Mono", monospace;
 }
 
+.admin-ambassador__meta a:hover {
+  color: var(--lime);
+}
+
 .admin-ambassador__stat {
   display: flex;
   flex-direction: column;
