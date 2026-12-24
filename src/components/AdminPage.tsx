@@ -1130,7 +1130,14 @@ export function AdminPage() {
                           <h3>{ambassador.name}</h3>
                           <p className="admin-ambassador__meta">
                             {ambassador.college || "College not provided"} ·{" "}
-                            {ambassador.mail} · Registered{" "}
+                            {ambassador.mobileNumber ? (
+                              <a href={`tel:${ambassador.mobileNumber}`}>
+                                {ambassador.mobileNumber}
+                              </a>
+                            ) : (
+                              "Phone not provided"
+                            )}{" "}
+                            · {ambassador.mail} · Registered{" "}
                             {formatTicketDate(ambassador.createdAt)}
                           </p>
                         </div>
